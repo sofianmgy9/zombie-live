@@ -1,0 +1,31 @@
+z01|abo|Un survivant de plus. Bienvenue dans l'équipe.
+z02|abo|Merci frérot. Prends une arme, et tire.
+z03|abo|T'es avec nous. Défends la maison.
+z04|cad|Une grenade. Merci frérot.
+z05|cad|Boum ! Merci pour le cadeau.
+z06|mitrail|Une mitrailleuse sur le toit. T'es un monstre.
+z07|frappe|Frappe aérienne ! Merci, t'as sauvé la maison.
+z08|munitions|Plus de munitions. Likez, likez, likez.
+z09|munitions|On n'a plus de balles. Tapez sur l'écran.
+z10|danger|La barricade va lâcher. Commentez, vite !
+z11|danger|Ils sont aux portes. J'ai besoin de vous, là.
+z12|cassee|La barricade est tombée. Ils rentrent !
+z13|mordu|Non ! Ils l'ont mordu.
+z14|mordu|On a perdu un survivant. Abonnez-vous pour le remplacer.
+z15|attrape|Ils m'ont attrapé... On recommence la nuit.
+z16|niveau|La maison est renforcée. Ils vont galérer.
+z17|aube|Le jour se lève. On a tenu la nuit.
+z18|aube|Vague terminée. Préparez-vous, la prochaine sera pire.
+z19|boss|La lune devient rouge... Le boss arrive.
+z20|boss|Le boss est là. Tout le monde tape sur l'écran !
+z21|bossok|Le boss est tombé ! Vous êtes incroyables.
+z22|bossko|Le boss a tout cassé. Réparez la barricade !
+z23|mine|Une mine posée. Merci pour le partage.
+z24|planche|Une planche de plus. Continue comme ça.
+z25|relance|Les zombies arrivent. Aidez-moi à tenir la maison.
+z26|relance|Abonne-toi. Chaque abonné, c'est un survivant.
+z27|relance|Commente pour réparer la barricade.
+z28|relance|Envoie un cadeau, et je te donne une arme.
+z29|relance|Tape sur l'écran. Chaque like, c'est des balles.
+z30|relance|Qui va survivre à cette nuit ?
+z31|debut|Ils arrivent. Fermez les portes.

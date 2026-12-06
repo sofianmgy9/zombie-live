@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Horde — Abdel contre les zombies</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--or:#ffd84a;--rouge:#ff3b5c;--bleu:#2ad4ff;--vert:#7dff5a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05080c;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+#scene{position:fixed;inset:0}
+canvas{display:block}
+/* HUD dessiné en 1080×1920 puis mis à l'échelle. Zone sûre TikTok : 190 → 1150 px */
+#hud{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;pointer-events:none}
+.ombre{text-shadow:0 4px 0 #000,0 0 18px rgba(0,0,0,.8)}
+@keyframes clign{to{transform:scale(1.03)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes boum{from{transform:scale(.2);opacity:0}}
+/* état de la barricade */
+#menace{position:absolute;top:186px;left:30px;right:30px;padding:10px 24px 16px;border-radius:30px;background:rgba(20,30,10,.84);border:6px solid var(--vert);box-shadow:0 0 40px rgba(125,255,90,.35)}
+#menace .titre{display:flex;align-items:baseline;justify-content:space-between;font-weight:900;white-space:nowrap}
+#lNuit{font-size:36px}
+#nPv{font-size:62px;line-height:1}
+.piste{position:relative;height:40px;margin-top:6px;border-radius:20px;background:rgba(0,0,0,.6);border:3px solid #fff;overflow:hidden}
+.piste i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#8a5a2b,#e0b070);transition:width .3s}
+.piste span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
+#menace.danger{border-color:#fff;background:rgba(200,0,30,.92);box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .35s infinite alternate}
+#menace.danger .piste i{background:linear-gradient(90deg,#ff3b5c,#ffb0b0)}
+#cartes{position:absolute;top:336px;left:30px;right:30px;display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.carte{padding:12px 16px 14px;border-radius:26px;background:rgba(5,12,8,.6);border:5px solid rgba(255,255,255,.85);min-height:128px}
+.carte h3{font-size:28px;font-weight:900;letter-spacing:.5px;white-space:nowrap}
+.carte h3 b{float:right;font-size:32px}
+.carte .petit{font-size:22px;font-weight:700;opacity:.9;margin-top:6px;white-space:nowrap}
+#cMaison{border-color:#ffd9a8}
+#cTop{border-color:var(--or);background:rgba(50,30,0,.78)}
+#cTop h3{color:var(--or)}
+#top{margin-top:6px}
+#top li{list-style:none;font-size:26px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barre{margin-top:8px;height:24px;border-radius:15px;background:rgba(0,0,0,.55);overflow:hidden;border:3px solid #fff}
+.barre i{display:block;height:100%;width:0;transition:width .5s}
+#bMaison i{background:linear-gradient(90deg,#c9a06a,#ffe0a8)}
+#munitions,#boss{position:absolute;top:512px;left:30px;right:30px;padding:8px 22px 10px;border-radius:28px;background:rgba(60,40,0,.75);border:5px solid var(--or)}
+#munitions .lab,#boss .lab{font-size:30px;font-weight:900;white-space:nowrap}
+#bMun,#bBoss{height:20px}
+#bMun i{background:linear-gradient(90deg,#ffb800,#fff3a8)}
+#munitions.vide{background:rgba(140,0,20,.9);border-color:#fff;animation:pulse .6s infinite}
+#boss{display:none;background:rgba(110,0,10,.92);border-color:#fff;box-shadow:0 0 50px rgba(255,0,40,.8)}
+#bBoss i{background:linear-gradient(90deg,#ff2040,#ff9a9a)}
+/* les 4 façons d'aider */
+#regles{position:absolute;top:598px;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.r{padding:8px 6px 10px;border-radius:22px;border:4px solid #fff;text-align:center;font-size:30px;font-weight:900;white-space:nowrap}
+.r small{display:block;font-size:19px;font-weight:700;margin-top:2px}
+.r.like{background:linear-gradient(160deg,#e0003c,#ff6b8b)}
+.r.chat{background:linear-gradient(160deg,#6a2cff,#b07bff)}
+.r.abo{background:linear-gradient(160deg,#ff2d6f,#ff7a3d)}
+.r.cad{background:linear-gradient(160deg,#ffb800,#ffe066);color:#2a1600;text-shadow:none}
+.r.flash{animation:pulse .5s 2}
+#danger{position:absolute;top:600px;left:0;right:0;text-align:center;display:none}
+#danger div{display:inline-block;white-space:nowrap;font-size:46px;font-weight:900;padding:18px 40px;border-radius:34px;background:#e0002a;border:8px solid #fff;box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .3s infinite alternate}
+/* annonces */
+#pop{position:absolute;top:1190px;z-index:2;left:0;right:0;text-align:center}
+.pop{display:inline-flex;align-items:center;gap:22px;text-align:center;padding:18px 40px;border-radius:38px;font-weight:900;animation:boum .5s cubic-bezier(.2,1.6,.4,1);max-width:1030px}
+.pop .txt{min-width:0;max-width:930px}
+.pop .ava{width:108px;height:108px;flex:none;border-radius:50%;border:6px solid #fff;object-fit:cover;background:#123}
+.pop .nom{font-size:62px;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop .act{font-size:38px;display:block;margin-top:6px}
+.pop.abo{background:linear-gradient(135deg,#ff2d6f,#ff7a3d);border:9px solid #fff;box-shadow:0 0 60px rgba(255,45,111,.8)}
+.pop.cad{background:linear-gradient(135deg,#ffb800,#fff1a8);color:#2a1600;text-shadow:none;border:9px solid #fff;box-shadow:0 0 60px rgba(255,200,0,.8)}
+.pop.mega{background:linear-gradient(135deg,#ff00c8,#ffd84a,#2ad4ff);border:11px solid #fff;box-shadow:0 0 90px rgba(255,255,255,.8)}
+.pop.info{background:rgba(10,40,10,.94);border:7px solid var(--vert)}
+.pop.alerte{background:rgba(160,0,25,.95);border:9px solid #fff}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 40%,rgba(255,0,40,.8) 100%)}
+#etat{position:fixed;left:50%;top:46%;transform:translateX(-50%);font:bold 22px Montserrat,sans-serif;padding:10px 18px;border-radius:14px;background:rgba(0,0,0,.8);border:3px solid #fff;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="flash"></div><div id="vignette"></div>
+<div id="hud">
+  <div id="menace" class="ombre">
+    <div class="titre"><span id="lNuit">🌙 NUIT 1 · 🧟 0 zombies</span><b id="nPv">🧱 100%</b></div>
+    <div class="piste"><i id="bPv"></i><span id="lPv">BARRICADE</span></div>
+  </div>
+  <div id="cartes">
+    <div class="carte ombre" id="cMaison"><h3>🏠 MAISON EN <span id="matMaison">BOIS</span> <b id="nMaison">0 / 10</b></h3><div class="barre" id="bMaison"><i></i></div><div class="petit" id="niv">prochain niveau : TÔLE</div></div>
+    <div class="carte ombre" id="cTop"><h3>🏆 TOP SURVIVANTS</h3><ul id="top"><li>sois le 1er 🎁</li></ul></div>
+  </div>
+  <div id="munitions"><div class="lab ombre">🔫 MUNITIONS <span id="nMun">0</span> · ❤️ 1 like = 2 balles</div><div class="barre" id="bMun"><i></i></div></div>
+  <div id="boss"><div class="lab ombre">👹 BOSS <span id="nBoss">0 / 0</span> · ⏱ <span id="tBoss">60</span> s · 🔫 <span id="nMun2">0</span></div><div class="barre" id="bBoss"><i></i></div></div>
+  <div id="regles">
+    <div class="r like ombre" id="rLike">❤️ LIKE<small>munitions</small></div>
+    <div class="r chat ombre" id="rChat">💬 COMMENTE<small>répare</small></div>
+    <div class="r abo ombre" id="rAbo">➕ ABONNE-TOI<small>ton survivant</small></div>
+    <div class="r cad ombre" id="rCad">🎁 CADEAU<small>armes</small></div>
+  </div>
+  <div id="danger"><div class="ombre" id="lDanger">⚠️ COMMENTEZ ! LA BARRICADE LÂCHE</div></div>
+  <div id="pop"></div>
+</div>
+<div id="etat">TikFinity : …</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const P = new URLSearchParams(location.search);
+const LITE = P.has('lite'), DEMO = P.has('demo');
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const au = a => a[Math.floor(Math.random()*a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- HUD à l'échelle ----------
+const hud = $('hud');
+function echelle(){ const k = Math.min(innerWidth/1080, innerHeight/1920); hud.style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener('resize', echelle); echelle();
+
+// ---------- réglages du jeu ----------
+const B = 6.3;                 // demi-côté de la barricade (carré)
+const RS = 5.0;                // demi-côté du carré où se tiennent les survivants
+const HM = 2.8;                // demi-côté de la maison
+const MAX_ACTIFS = 20, MAX_Z = 90;
+const MAISONS = [
+  { nom:'BOIS',  c:0x8a5a2b, pv:60,  rep:3, pts:0 },
+  { nom:'TÔLE',  c:0x8c9aa8, pv:90,  rep:4, pts:15 },
+  { nom:'BÉTON', c:0xb8b4aa, pv:130, rep:5, pts:40 },
+  { nom:'ACIER', c:0x4f5d6e, pv:180, rep:6, pts:80 },
+  { nom:'LASER', c:0x39e6ff, pv:240, rep:8, pts:140, e:0x1aa8ff },
+];
+const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60;
+const G = {
+  nuit:1, phase:'nuit', aubeFin:0, aSpawn:0, spawnT:0,
+  pv:MAISONS[0].pv, munitions:60, maisonPts:0, niveau:0,
+  survivants:[],            // { nom, id, ava, kills, etat:'actif'|'reserve'|'mordu', i (slot) }
+  pts:{}, abos:0, bossVaincus:0,
+};
+const M = () => MAISONS[G.niveau];
+
+// ---------- rendu (léger : pas d'ombres, pas de post-traitement) ----------
+const rendu = new THREE.WebGLRenderer({ antialias: !LITE, powerPreference:'high-performance' });
+rendu.setPixelRatio(LITE ? .75 : 1);
+rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.15;
+$('scene').appendChild(rendu.domElement);
+const scene = new THREE.Scene();
+const CIEL_NUIT = new THREE.Color(0x0b1622), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
+scene.background = CIEL_NUIT.clone();
+scene.fog = new THREE.FogExp2(0x0b1622, 0.011);
+const CAM = (P.get('cam')||'0,50,24,0,0,-2.4,40').split(',').map(Number);
+const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
+function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', taille); taille();
+
+function texCanvas(w, h, dessin, rep){ const c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
+const texRond = texCanvas(128,128,(g,w)=>{ const d = g.createRadialGradient(64,64,0,64,64,64); d.addColorStop(0,'rgba(255,255,255,1)'); d.addColorStop(.35,'rgba(255,255,255,.55)'); d.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=d; g.fillRect(0,0,w,w); });
+
+// ---------- lumières ----------
+const hemi = new THREE.HemisphereLight(0x8fb0e0, 0x2a3018, 1.5); scene.add(hemi);
+const lune = new THREE.DirectionalLight(0xcfe0ff, 1.8); lune.position.set(-20, 40, -15); scene.add(lune);
+const porche = new THREE.PointLight(0xffb060, 40, 18, 1.6); porche.position.set(0, 4.5, 0); scene.add(porche);
+const eclairL = new THREE.DirectionalLight(0xffffff, 0); eclairL.position.set(10, 40, 10); scene.add(eclairL);
+
+// ---------- sol, chemins, décor ----------
+const texSol = texCanvas(512, 512, (g,w,h)=>{ g.fillStyle = '#2b3a1f'; g.fillRect(0,0,w,h);
+  for (let i=0;i<5000;i++){ const v = Math.random(); g.fillStyle = v<.5 ? 'rgba(60,85,35,.5)' : v<.8 ? 'rgba(20,30,12,.5)' : 'rgba(90,80,50,.35)'; g.fillRect(Math.random()*w, Math.random()*h, 2+Math.random()*4, 2+Math.random()*4); } }, [10,10]);
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(160,160), new THREE.MeshLambertMaterial({ map:texSol })); sol.rotation.x = -Math.PI/2; scene.add(sol);
+{ // cour en terre autour de la maison + 4 chemins
+  const matT = new THREE.MeshLambertMaterial({ color:0x5a4630 });
+  const cour = new THREE.Mesh(new THREE.PlaneGeometry(B*2+3, B*2+3), matT); cour.rotation.x = -Math.PI/2; cour.position.y = .01; scene.add(cour);
+  for (const [w,h,x,z] of [[3,40,0,-25],[3,40,0,25],[40,3,-25,0],[40,3,25,0]]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w,h), matT); p.rotation.x = -Math.PI/2; p.position.set(x,.012,z); scene.add(p); }
+}
+// arbres morts et tombes (un seul objet par type)
+const _o = new THREE.Object3D(), _c = new THREE.Color(), BLANC = new THREE.Color(1,1,1);
+{ const tronc = new THREE.CylinderGeometry(.18,.3,3.2,6); tronc.translate(0,1.6,0);
+  const branche = new THREE.CylinderGeometry(.07,.12,1.6,5); branche.rotateZ(.9); branche.translate(.6,2.6,0);
+  const branche2 = branche.clone(); branche2.rotateY(2.4);
+  const geoArbre = mergeGeometries([tronc, branche, branche2]);
+  const arbres = new THREE.InstancedMesh(geoArbre, new THREE.MeshLambertMaterial({ color:0x2e2418 }), 40);
+  const geoTombe = new RoundedBoxGeometry(.9,1.1,.25,2,.12); geoTombe.translate(0,.45,0);
+  const tombes = new THREE.InstancedMesh(geoTombe, new THREE.MeshLambertMaterial({ color:0x6d7078 }), 30);
+  let na = 0, nt = 0;
+  while (na < 40 || nt < 30){ const a = Math.random()*Math.PI*2, r = rnd(10, 30), x = Math.cos(a)*r, z = Math.sin(a)*r;
+    if (Math.abs(x) < 2.6 || Math.abs(z) < 2.6) continue;    // on laisse les chemins libres
+    _o.position.set(x,0,z); _o.rotation.set(rnd(-.1,.1), rnd(0,6.3), rnd(-.12,.12)); _o.scale.setScalar(rnd(.8,1.4)); _o.updateMatrix();
+    if (na < 40 && Math.random() < .55){ arbres.setMatrixAt(na++, _o.matrix); } else if (nt < 30){ tombes.setMatrixAt(nt++, _o.matrix); } }
+  scene.add(arbres, tombes);
+}
+// lune dans le ciel (devient rouge pendant le boss)
+const luneSp = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0xdfe8ff, fog:false, depthWrite:false })); luneSp.scale.setScalar(16); luneSp.position.set(-14, 30, -40); scene.add(luneSp);
+
+// ---------- maison + Abdel sur le toit ----------
+function bloc(w,h,d,c,x,y,z,parent,r=.06){ const m = new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001)), new THREE.MeshLambertMaterial({ color:c })); m.position.set(x,y,z); parent.add(m); return m; }
+const maison = new THREE.Group(); scene.add(maison);
+const matMur = new THREE.MeshLambertMaterial({ color:0x9a7d5c });
+const murs = new THREE.Mesh(new THREE.BoxGeometry(HM*2, 3, HM*2), matMur); murs.position.y = 1.5; maison.add(murs);
+const toit = new THREE.Mesh(new THREE.BoxGeometry(HM*2+.4, .3, HM*2+.4), new THREE.MeshLambertMaterial({ color:0x3a3330 })); toit.position.y = 3.15; maison.add(toit);
+for (const [x,z,ry] of [[0,HM+.01,0],[0,-HM-.01,Math.PI],[HM+.01,0,Math.PI/2],[-HM-.01,0,-Math.PI/2]]){
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2,.9), new THREE.MeshBasicMaterial({ color:0xffc070 })); f.position.set(x,1.9,z); f.rotation.y = ry; maison.add(f); }
+const parapet = new THREE.Group(); maison.add(parapet);
+for (const [w,d,x,z] of [[HM*2+.4,.25,0,HM+.08],[HM*2+.4,.25,0,-HM-.08],[.25,HM*2+.4,HM+.08,0],[.25,HM*2+.4,-HM-.08,0]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(w,.5,d), new THREE.MeshLambertMaterial({ color:0x4a403a })); p.position.set(x,3.5,z); parapet.add(p); }
+const abdel = new THREE.Group(); abdel.position.set(0, 3.3, 0); abdel.scale.setScalar(.9); maison.add(abdel);
+const PEAU = 0xa8714a, PULL = 0xf5c518, JEAN = 0x29457f, CASQ = 0xd31f2a;
+const jG = new THREE.Group(), jD = new THREE.Group(); jG.position.set(-.27,1.0,0); jD.position.set(.27,1.0,0); abdel.add(jG, jD);
+for (const j of [jG, jD]) { bloc(.48,1.0,.5,JEAN,0,-.5,0,j); bloc(.52,.18,.64,0xf4f4f4,0,-.95,.05,j,.05); }
+const corps = new THREE.Group(); corps.position.y = 1.0; abdel.add(corps);
+bloc(1.06,1.05,.56,PULL,0,.53,0,corps,.1);
+const bG = new THREE.Group(), bD = new THREE.Group(); bG.position.set(-.77,.98,0); bD.position.set(.77,.98,0); corps.add(bG, bD);
+for (const b of [bG, bD]) { bloc(.44,.95,.48,PULL,0,-.42,0,b,.09); bloc(.38,.24,.42,PEAU,0,-1.02,0,b,.08); }
+bloc(.16,.16,.7,0x1b1b1b,0,-1.05,.35,bD,.03);    // pistolet
+const tete = new THREE.Group(); tete.position.y = 1.07; corps.add(tete);
+bloc(.8,.8,.76,PEAU,0,.46,0,tete,.14); bloc(.86,.3,.82,CASQ,0,.9,-.01,tete,.12); bloc(.84,.07,.5,CASQ,0,.78,.58,tete,.03);
+for (const s of [-1,1]) { bloc(.17,.17,.03,0xffffff,s*.17,.52,.385,tete,.05); bloc(.08,.11,.03,0x0d0d0d,s*.17,.51,.4,tete,.03); }
+const bouche = bloc(.26,.06,.03,0x3d140b,0,.27,.39,tete,.02);
+const anim = { joie:0, peur:0, tir:0 };
+// étiquette « ABDEL »
+function texTexte(txt, fond, coul='#fff', w=512, h=112, taillePolice=64){ return texCanvas(w, h, (g)=>{ let f = taillePolice; const s = String(txt);
+  g.font = `900 ${f}px Montserrat, system-ui, sans-serif`; while (g.measureText(s).width > w-40 && f > 22){ f -= 2; g.font = `900 ${f}px Montserrat, system-ui, sans-serif`; }
+  const tw = g.measureText(s).width + 40; if (fond){ g.fillStyle = fond; const x0 = (w-tw)/2; g.beginPath(); g.roundRect(x0, 8, tw, h-16, (h-16)/2); g.fill(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.9)'; g.strokeText(s, w/2, h/2+2); g.fillStyle = coul; g.fillText(s, w/2, h/2+2); }); }
+{ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('ABDEL', 'rgba(255,200,40,.95)', '#fff'), depthTest:false })); s.scale.set(3.4, .74, 1); s.position.set(0, 7.1, 0); s.renderOrder = 10; scene.add(s); }
+
+// ---------- barricade : 40 planches, un seul objet ----------
+const NPL = 40, geoPl = new THREE.BoxGeometry(1.15, 1.5, .22); geoPl.translate(0,.75,0);
+const matPl = new THREE.MeshLambertMaterial({ color:M().c });
+const planches = new THREE.InstancedMesh(geoPl, matPl, NPL); scene.add(planches);
+const ordrePl = [...Array(NPL).keys()].sort(() => Math.random()-.5);   // ordre dans lequel elles tombent
+const posPl = [];
+for (let i=0;i<NPL;i++){ const cote = Math.floor(i/10), k = i%10, u = (k - 4.5)/4.5*(B-.5);
+  const [x,z,ry] = cote===0 ? [u,B,0] : cote===1 ? [u,-B,0] : cote===2 ? [B,u,Math.PI/2] : [-B,u,Math.PI/2];
+  posPl.push({ x, z, ry, tilt:rnd(-.12,.12) }); }
+function majPlanches(){ const n = Math.ceil(G.pv / M().pv * NPL); const vis = new Set(ordrePl.slice(NPL-n));
+  let j = 0; for (let i=0;i<NPL;i++){ if (!vis.has(i)) continue; const p = posPl[i]; _o.position.set(p.x,0,p.z); _o.rotation.set(0,p.ry,p.tilt); _o.scale.setScalar(1); _o.updateMatrix(); planches.setMatrixAt(j++, _o.matrix); }
+  planches.count = j; planches.instanceMatrix.needsUpdate = true; }
+function majMatMaison(){ matPl.color.setHex(M().c); matPl.emissive.setHex(M().e || 0); matPl.emissiveIntensity = M().e ? .8 : 0; }
+
+// ---------- personnages (survivants / zombies) : géométries fusionnées à couleurs ----------
+function boite(w,h,d,x,y,z,col){ const g = new THREE.BoxGeometry(w,h,d); g.translate(x,y,z); const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n*3);
+  for (let i=0;i<n;i++){ a[i*3]=c.r; a[i*3+1]=c.g; a[i*3+2]=c.b; } g.setAttribute('color', new THREE.BufferAttribute(a,3)); return g; }
+// survivant : corps (peau, jean, arme) + t-shirt coloré à part
+const geoSurvCorps = mergeGeometries([ boite(.22,.7,.26,-.14,.35,0,0x2a3f6a), boite(.22,.7,.26,.14,.35,0,0x2a3f6a), boite(.42,.42,.42,0,1.42,0,0xc68c5a), boite(.44,.12,.44,0,1.68,0,0x222222),
+  boite(.14,.14,.62,.24,1.02,.32,0x161616), boite(.16,.42,.16,.32,.95,.08,0xc68c5a), boite(.16,.42,.16,-.32,.95,.08,0xc68c5a) ]);
+const geoSurvHaut = mergeGeometries([ boite(.58,.56,.32,0,.98,0,0xffffff) ]);
+const matVC = new THREE.MeshLambertMaterial({ vertexColors:true });
+const survCorps = new THREE.InstancedMesh(geoSurvCorps, matVC, MAX_ACTIFS), survHaut = new THREE.InstancedMesh(geoSurvHaut, new THREE.MeshLambertMaterial(), MAX_ACTIFS);
+survCorps.count = survHaut.count = 0; survCorps.frustumCulled = survHaut.frustumCulled = false; scene.add(survCorps, survHaut);
+const COUL_T = [0xff4d6d,0x4dd2ff,0x7dff5a,0xffd84a,0xb07bff,0xff9a3d,0xffffff,0x3dffc8];
+// zombie : peau verte, bras tendus, yeux jaunes + vêtements déchirés colorés à part
+const geoZCorps = mergeGeometries([ boite(.24,.72,.26,-.15,.36,0,0x3a3d33), boite(.24,.72,.26,.15,.36,0,0x3a3d33), boite(.46,.46,.44,0,1.44,0,0x7bab5a),
+  boite(.1,.08,.04,-.11,1.5,.23,0xfff35a), boite(.1,.08,.04,.11,1.5,.23,0xfff35a), boite(.16,.16,.6,-.3,1.12,.3,0x7bab5a), boite(.16,.16,.6,.3,1.12,.3,0x7bab5a) ]);
+const geoZHaut = mergeGeometries([ boite(.6,.56,.34,0,.98,0,0xffffff) ]);
+const zCorps = new THREE.InstancedMesh(geoZCorps, matVC, MAX_Z+1), zHaut = new THREE.InstancedMesh(geoZHaut, new THREE.MeshLambertMaterial(), MAX_Z+1);
+zCorps.count = zHaut.count = 0; zCorps.frustumCulled = zHaut.frustumCulled = false; scene.add(zCorps, zHaut);
+const COUL_Z = [0x5a4a3a,0x4a5a6a,0x6a3a3a,0x55603a,0x44444c];
+
+// étiquettes de pseudo (sprites réutilisés)
+const etiquettes = [];
+function etiquette(){ let e = etiquettes.find(x => !x.utilise); if (!e){ e = { sp:new THREE.Sprite(new THREE.SpriteMaterial({ depthTest:false, transparent:true })), txt:'' }; e.sp.renderOrder = 9; scene.add(e.sp); etiquettes.push(e); }
+  e.utilise = true; e.sp.visible = true; return e; }
+function texteEtiquette(e, txt, fond){ const cle = txt+'|'+fond; if (e.txt === cle) return; e.txt = cle; e.sp.material.map?.dispose(); e.sp.material.map = texTexte([...txt].slice(0,16).join(''), fond, '#fff', 384, 84, 46); e.sp.material.needsUpdate = true; e.sp.scale.set(2.9, .64, 1); }
+function rendEtiquette(e){ if (!e) return; e.utilise = false; e.sp.visible = false; }
+
+// ---------- état des entités ----------
+const zombies = [];     // { x, z, pv, pvMax, v, ph, coul, cible, mordu (nom survivant), etiq, boss }
+const actifs = () => G.survivants.filter(s => s.etat === 'actif');
+let boss = null;        // { x, z, pv, pvMax, fin, v, ph }
+const mines = [];
+let tourelle = null;    // { nom, fin, cd, rot }
+
+// boss : un gros zombie à part
+const bossCorps = new THREE.Mesh(geoZCorps, matVC), bossHaut = new THREE.Mesh(geoZHaut, new THREE.MeshLambertMaterial({ color:0x5a0a14, emissive:0x300000 }));
+const bossG = new THREE.Group(); bossG.add(bossCorps, bossHaut); bossG.scale.setScalar(3.2); bossG.visible = false; scene.add(bossG);
+const bossEtiq = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('👹 LE BOSS', 'rgba(170,0,20,.95)'), depthTest:false })); bossEtiq.scale.set(4.4,.96,1); bossEtiq.renderOrder = 10; bossEtiq.visible = false; scene.add(bossEtiq);
+
+// mines (partages)
+const geoMine = new THREE.CylinderGeometry(.45,.5,.18,12); geoMine.translate(0,.09,0);
+const mineMesh = new THREE.InstancedMesh(geoMine, new THREE.MeshLambertMaterial({ color:0x3a3a2a, emissive:0x330000 }), 16); mineMesh.count = 0; scene.add(mineMesh);
+function majMines(){ mines.forEach((m,i) => { _o.position.set(m.x,0,m.z); _o.rotation.set(0,0,0); _o.scale.setScalar(1); _o.updateMatrix(); mineMesh.setMatrixAt(i, _o.matrix); }); mineMesh.count = mines.length; mineMesh.instanceMatrix.needsUpdate = true; }
+
+// tourelle sur le toit (cadeaux moyens)
+const tourG = new THREE.Group(); tourG.position.set(1.6, 3.3, 1.6); tourG.visible = false; maison.add(tourG);
+{ const m = new THREE.MeshLambertMaterial({ color:0x8a96a6, emissive:0x202830 }); const pied = new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,.6,8), m); pied.position.y = .3; tourG.add(pied);
+  const canon = new THREE.Mesh(new THREE.BoxGeometry(.3,.3,1.6), m); canon.position.set(0,.75,.6); tourG.add(canon); }
+const tourEtiq = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest:false })); tourEtiq.scale.set(3.4,.74,1); tourEtiq.renderOrder = 10; tourEtiq.visible = false; scene.add(tourEtiq);
+
+// ---------- effets : traceurs, particules, explosions ----------
+const MAXT = 80, trPos = new Float32Array(MAXT*6), traceurs = [];
+const trGeo = new THREE.BufferGeometry(); trGeo.setAttribute('position', new THREE.BufferAttribute(trPos,3));
+const trLignes = new THREE.LineSegments(trGeo, new THREE.LineBasicMaterial({ color:0xfff2a0, transparent:true, opacity:.95, fog:false })); trLignes.frustumCulled = false; scene.add(trLignes);
+function traceur(x0,y0,z0,x1,y1,z1){ if (traceurs.length >= MAXT) traceurs.shift(); traceurs.push({ a:[x0,y0,z0,x1,y1,z1], vie:.07 }); }
+const MAXP = 900, parts = [];
+const instP = new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.18,.18), new THREE.MeshBasicMaterial(), MAXP); instP.count = 0; instP.frustumCulled = false;
+for (let i=0;i<MAXP;i++) instP.setColorAt(i, BLANC); scene.add(instP);
+function particules(n, x, y, z, couleurs, vit=6, haut=3){ n = Math.min(n, MAXP - parts.length);
+  for (let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, b = Math.random()*Math.PI*.5;
+    parts.push({ x, y, z, rx:0, ry:0, c:new THREE.Color(couleurs[i%couleurs.length]), vx:Math.cos(a)*Math.cos(b)*vit, vy:Math.sin(b)*vit+haut, vz:Math.sin(a)*Math.cos(b)*vit, vie:1.2+Math.random()*.8 }); } }
+const boums = [];
+function explosionVisuelle(x, z, r=3.5){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0xffa040, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }));
+  s.position.set(x, 1, z); s.scale.setScalar(.5); scene.add(s); boums.push({ s, t:0, r });
+  particules(40, x, .5, z, [0xff8a2a,0xffd84a,0x555555,0x333333], 7, 4); secousse = Math.max(secousse, .9); }
+
+// ---------- pseudos des commentateurs qui volent vers la barricade ----------
+const noms3d = [];
+function lanceNom(nom){ if (noms3d.length > 8) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('💬 '+[...String(nom)].slice(0,16).join(''), 'rgba(106,44,255,.9)', '#fff', 512, 96, 52), transparent:true, depthTest:false })); sp.renderOrder = 11;
+  sp.scale.set(5, .94, 1); const a = Math.random()*Math.PI*2; sp.position.set(0, 9, 0); scene.add(sp);
+  noms3d.push({ sp, t:0, xc:Math.cos(a)*B, zc:Math.sin(a)*B }); }
+
+// ---------- sons (synthétisés) ----------
+const MUET = P.has('muet');
+let AC = null, master = null, sfx = null, bruitBuf = null, blancBuf = null;
+function audio(){
+  if (MUET) return null;
+  if (!AC) try { AC = new AudioContext(); master = AC.createGain(); master.gain.value = .6; master.connect(AC.destination);
+    sfx = AC.createGain(); sfx.gain.value = .8; sfx.connect(master);
+    bruitBuf = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate); const d = bruitBuf.getChannelData(0); let b = 0;
+    for (let i=0;i<d.length;i++){ b = (b + .02*(Math.random()*2-1))/1.02; d[i] = b*3.5; }
+    blancBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const w = blancBuf.getChannelData(0); for (let i=0;i<w.length;i++) w[i] = Math.random()*2-1;
+    ambiance(); chargeVoix(); musiqueInit(); } catch(e){}
+  if (AC && AC.state === 'suspended') AC.resume(); return AC;
+}
+function ambiance(){ // vent de nuit
+  const s = AC.createBufferSource(); s.buffer = bruitBuf; s.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = .7;
+  const g = AC.createGain(); g.gain.value = .05; s.connect(f).connect(g).connect(master); s.start();
+  const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = .07; lg.gain.value = 260; l.connect(lg).connect(f.frequency); l.start(); }
+const pret = () => AC && AC.state === 'running';
+function bruitS(t, buf, type, f, v, a, d, q=1, dest=sfx){ const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v, t+a); g.gain.exponentialRampToValueAtTime(.0001, t+a+d); s.connect(fl).connect(g).connect(dest); s.start(t, Math.random()*.5); s.stop(t+a+d+.05); return fl; }
+function osc(t, type, f0, f1, v, d, dest=sfx){ const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t+d);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v, t+.005); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g).connect(dest); o.start(t); o.stop(t+d+.05); }
+let tirsSon = 0;
+const sonTir = (fort) => { if (!pret()) return; const t = AC.currentTime; if (t - tirsSon < .045) return; tirsSon = t;
+  bruitS(t, blancBuf, 'bandpass', fort ? 900 : 1500, fort ? .18 : .1, .001, .07, .8); osc(t, 'sine', 160, 50, fort ? .2 : .1, .09); };
+const sonBoum = () => { if (!pret()) return; const t = AC.currentTime; bruitS(t, bruitBuf, 'lowpass', 900, .9, .005, 1.4); osc(t, 'sine', 90, 30, .6, .8); bruitS(t, blancBuf, 'lowpass', 3000, .3, .001, .25); };
+const sonMarteau = () => { if (!pret()) return; const t = AC.currentTime; for (const k of [0,.13]){ osc(t+k, 'triangle', 420, 260, .14, .08); bruitS(t+k, blancBuf, 'bandpass', 2500, .08, .001, .04, 2); } };
+const sonGrogne = () => { if (!pret()) return; const t = AC.currentTime, f = rnd(70,120), d = rnd(.6,1.1);
+  const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f*rnd(.7,1.2), t+d);
+  fl.type = 'bandpass'; fl.frequency.value = rnd(400,700); fl.Q.value = 3; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.09, t+.12); g.gain.exponentialRampToValueAtTime(.0001, t+d);
+  const v = AC.createOscillator(), vg = AC.createGain(); v.frequency.value = rnd(6,11); vg.gain.value = 12; v.connect(vg).connect(o.frequency);
+  o.connect(fl).connect(g).connect(sfx); o.start(t); v.start(t); o.stop(t+d+.05); v.stop(t+d+.05); };
+const sonMorsure = () => { if (!pret()) return; const t = AC.currentTime; bruitS(t, blancBuf, 'bandpass', 900, .3, .001, .25, 1.5); osc(t, 'sawtooth', 220, 90, .12, .35); };
+const sonRugit = () => { if (!pret()) return; const t = AC.currentTime; osc(t, 'sawtooth', 70, 38, .35, 2.2); bruitS(t, bruitBuf, 'lowpass', 600, .7, .2, 2.2); osc(t, 'square', 55, 30, .12, 2); };
+const sonAvion = () => { if (!pret()) return; const t = AC.currentTime; const f = bruitS(t, blancBuf, 'bandpass', 300, .25, 1.2, 1.4, 2); f.frequency.exponentialRampToValueAtTime(2500, t+1.2); f.frequency.exponentialRampToValueAtTime(400, t+2.6); };
+const sonNiveau = () => { if (!pret()) return; const t = AC.currentTime; [523,659,784,1047,1319].forEach((f,i) => osc(t+i*.09, 'triangle', f, f, .07, 1)); };
+const sonCadeau = () => { if (!pret()) return; const t = AC.currentTime; [784,988,1175,1568].forEach((f,i) => osc(t+i*.07, 'triangle', f, f, .06, .8)); };
+const sonClic = () => { if (!pret()) return; osc(AC.currentTime, 'square', 1800, 1200, .05, .03); };
+const sonLaser = () => { if (!pret()) return; osc(AC.currentTime, 'sine', 1800, 300, .06, .15); };
+const sonCoeur = () => { if (!pret()) return; const t = AC.currentTime; osc(t, 'sine', 55, 45, .2, .3); osc(t+.25, 'sine', 55, 45, .14, .3); };
+
+// ---------- voix d'Abdel (31 répliques, voix « Hugo ») ----------
+const VOIX = { abo:[1,2,3], cad:[4,5], mitrail:[6], frappe:[7], munitions:[8,9], danger:[10,11], cassee:[12], mordu:[13,14], attrape:[15], niveau:[16],
+  aube:[17,18], boss:[19,20], bossok:[21], bossko:[22], mine:[23], planche:[24], relance:[25,26,27,28,29,30], debut:[31] };
+const NVOIX = 31, vBuf = {}, vFile = []; let vParle = false, vDernier = {}, vDerniereFois = 0, vChargee = false, vErr = '';
+function chargeVoix(){ if (vChargee || !AC) return; vChargee = true;
+  for (let i=1;i<=NVOIX;i++) fetch(`voix/z${String(i).padStart(2,'0')}.mp3`).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{ vBuf[i]=buf; }).catch(e=>{ vErr = 'voix : '+(e&&e.name||e); }); }
+function joueVoix(id){
+  const a = audio(); if (!a || a.state !== 'running') return false;
+  if (!vBuf[id]){ const el = new Audio(`voix/z${String(id).padStart(2,'0')}.mp3`); vParle = true; el.onended = el.onerror = () => { vParle = false; vDerniereFois = performance.now(); setTimeout(voixSuivante, 250); }; el.play().catch(()=>{ vParle = false; }); return true; }
+  const s = a.createBufferSource(); s.buffer = vBuf[id]; const g = a.createGain(); g.gain.value = 1.15;
+  s.connect(g).connect(a.destination); vParle = true; master.gain.setTargetAtTime(.32, a.currentTime, .1);
+  s.onended = () => { vParle = false; master.gain.setTargetAtTime(.6, a.currentTime, .3); vDerniereFois = performance.now(); setTimeout(voixSuivante, 250); };
+  s.start(); anim.joie = Math.max(anim.joie, .6); return true; }
+function voixSuivante(){ if (vParle) return; while (vFile.length){ if (joueVoix(vFile.shift())) return; } }
+function dire(cat, prio=false, delaiMin=0){ const ids = VOIX[cat]; if (!ids) return; const now = performance.now();
+  if (delaiMin && now - (vDernier[cat]||0) < delaiMin) return; vDernier[cat] = now;
+  let id = au(ids); if (ids.length > 1 && id === vDernier[cat+'_id']) id = ids[(ids.indexOf(id)+1)%ids.length]; vDernier[cat+'_id'] = id;
+  if (prio) vFile.unshift(id); else vFile.push(id); if (vFile.length > 3) vFile.length = 3; voixSuivante(); }
+setInterval(() => { if (!vParle && performance.now() - vDerniereFois > 50000) dire('relance'); }, 70000);
+setTimeout(() => audio(), 800);
+setTimeout(() => dire('debut'), 4000);
+
+// ---------- musique action/épique, par couches selon la pression ----------
+// Ré mineur : Dm – B♭ – F – C – Dm – B♭ – C – A (le La majeur relance la boucle)
+const MUSIQUE = !P.has('nomusique');
+const mf = m => 440*Math.pow(2,(m-69)/12);
+const GRILLE = [ { acc:[62,65,69], b:38 }, { acc:[62,65,70], b:34 }, { acc:[60,65,69], b:41 }, { acc:[60,64,67], b:36 },
+                 { acc:[62,65,69], b:38 }, { acc:[62,65,70], b:34 }, { acc:[60,64,67], b:36 }, { acc:[61,64,69], b:33 } ];
+const MELO = [ [[0,74,3],[3,72,1],[4,74,2],[6,77,2],[8,76,4],[12,74,4]], [[0,74,2],[2,70,2],[4,72,2],[6,74,2],[8,77,6],[14,76,2]],
+               [[0,77,3],[3,76,1],[4,77,2],[6,81,2],[8,79,4],[12,77,4]], [[0,76,4],[4,72,4],[8,79,6],[14,76,2]],
+               [[0,74,3],[3,72,1],[4,74,2],[6,77,2],[8,81,4],[12,79,4]], [[0,82,4],[4,81,2],[6,79,2],[8,77,4],[12,74,4]],
+               [[0,76,2],[2,77,2],[4,79,4],[8,76,2],[10,72,2],[12,76,4]], [[0,73,4],[4,76,4],[8,81,6],[14,79,2]] ];
+let musG = null, busPad = null, busRev = null, busDel = null, musT = 0, musPas = 0, PAS = 60/112/4, inten = 0, I = 0, Icible = .2;
+function impulsion(sec, dec){ const n = AC.sampleRate*sec, b = AC.createBuffer(2, n, AC.sampleRate); for (let c=0;c<2;c++){ const d = b.getChannelData(c); for (let i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, dec); } return b; }
+function musiqueInit(){ if (!MUSIQUE || !AC || musG) return;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .18;
+  musG = AC.createGain(); musG.gain.value = 0; comp.connect(musG).connect(master); musG.gain.setTargetAtTime(.5, AC.currentTime, 2); musG.entree = comp;
+  busPad = AC.createGain(); busPad.connect(comp);
+  const rev = AC.createConvolver(); rev.buffer = impulsion(2.4, 2.6); busRev = AC.createGain(); busRev.gain.value = .8; busRev.connect(rev).connect(comp);
+  const del = AC.createDelay(1), fb = AC.createGain(), lp = AC.createBiquadFilter(); del.delayTime.value = 60/112/4*3; fb.gain.value = .28; lp.type = 'lowpass'; lp.frequency.value = 2400;
+  busDel = AC.createGain(); busDel.connect(del); del.connect(lp).connect(fb).connect(del); lp.connect(comp); lp.connect(busRev);
+  musT = AC.currentTime + .3; setInterval(planifie, 100); }
+function vers(node, sec, rev=0, del=0){ node.connect(sec); if (rev){ const g = AC.createGain(); g.gain.value = rev; node.connect(g).connect(busRev); } if (del){ const g = AC.createGain(); g.gain.value = del; node.connect(g).connect(busDel); } }
+function env(g, t, a, v, d){ g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+a); g.gain.exponentialRampToValueAtTime(.0001, t+a+d); }
+function nappe(f, t, d, v, choeur){ const g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = choeur ? 'bandpass' : 'lowpass'; lp.Q.value = choeur ? 4 : 1.5; lp.frequency.value = choeur ? 900 : 700 + 1200*I;
+  [-10,0,10].forEach(c => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; o.connect(lp); o.start(t); o.stop(t+d+.6); });
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v, t+.5); g.gain.setValueAtTime(v, t+d-.3); g.gain.linearRampToValueAtTime(0, t+d+.5); lp.connect(g); vers(g, busPad, .6); }
+function cordes(f, t, v){ const o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(1800 + 1800*I, t); lp.frequency.exponentialRampToValueAtTime(700, t+.12);
+  env(g, t, .003, v, .14); o.connect(lp).connect(g); vers(g, busPad, .2, .15); o.start(t); o.stop(t+.2); }
+function cuivres(f, t, d, v){ const g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t); lp.frequency.linearRampToValueAtTime(2600, t+.08); lp.frequency.exponentialRampToValueAtTime(900, t+d);
+  [-8,8].forEach(c => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; o.connect(lp); o.start(t); o.stop(t+d+.2); });
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v, t+.03); g.gain.exponentialRampToValueAtTime(.0001, t+d); lp.connect(g); vers(g, musG.entree, .4); }
+function basse(f, t, d, v=.2){ const o = AC.createOscillator(), s = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(); o.type = 'sine'; s.type = 'sawtooth'; o.frequency.value = f; s.frequency.value = f;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(350 + 500*I, t); lp.frequency.exponentialRampToValueAtTime(150, t+d); const gs = AC.createGain(); gs.gain.value = .4; s.connect(gs).connect(lp); o.connect(lp);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.01); g.gain.setValueAtTime(v, t+d*.7); g.gain.exponentialRampToValueAtTime(.0001, t+d); lp.connect(g).connect(musG.entree); o.start(t); s.start(t); o.stop(t+d+.05); s.stop(t+d+.05); }
+function lead(m, t, d){ const f = mf(m), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(1400, t); lp.frequency.linearRampToValueAtTime(3800, t+.04); lp.frequency.exponentialRampToValueAtTime(1600, t+d);
+  [-6,6].forEach(c => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; o.connect(lp); o.start(t); o.stop(t+d+.3); });
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.065, t+.015); g.gain.setValueAtTime(.05, t+d*.8); g.gain.exponentialRampToValueAtTime(.0001, t+d+.25); lp.connect(g); vers(g, musG.entree, .35, .3); }
+function kick(t, v=.9){ const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t+.12); env(g, t, .002, v, .3); o.connect(g).connect(musG.entree); o.start(t); o.stop(t+.4);
+  busPad.gain.setValueAtTime(.4, t); busPad.gain.linearRampToValueAtTime(1, t+PAS*3); }
+function taiko(t, f=90, v=.55){ const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*.6, t+.3); env(g, t, .003, v, .45); o.connect(g); vers(g, musG.entree, .35); o.start(t); o.stop(t+.5);
+  bruitS(t, blancBuf, 'lowpass', 800, v*.3, .001, .08, 1, musG.entree); }
+function caisse(t, v=.3){ bruitS(t, blancBuf, 'bandpass', 1900, v, .001, .16, 1, musG.entree); osc(t, 'triangle', 220, 150, v*.6, .1, musG.entree); }
+function charley(t, v, d=.03){ bruitS(t, blancBuf, 'highpass', 8000, v, .001, d, 1, musG.entree); }
+function planifie(){
+  if (!AC || AC.state !== 'running' || !musG) return;
+  while (musT < AC.currentTime + .4){
+    const p = musPas, pas = p % 16, mes = Math.floor(p/16) % 8, Gr = GRILLE[mes], t = musT;
+    if (pas === 0){ inten += (Icible - inten) * .6; I = inten; PAS = 60/(112 + 26*Math.max(0, I-.45)/.55)/4; }
+    const bossOn = !!boss;
+    if (pas === 0) Gr.acc.forEach(m => nappe(mf(m-12), t, PAS*16, .02 - .006*I, bossOn));
+    // cordes en ostinato (toujours, plus serrées quand ça chauffe)
+    const tons = [Gr.acc[0]-12, Gr.acc[0], Gr.acc[0]-12, Gr.acc[1]-12];
+    if (I > .35 || pas % 2 === 0) cordes(mf(tons[pas % 4]), t, .035 + .025*I);
+    // basse
+    if (I < .3){ if (pas === 0 || pas === 8) basse(mf(Gr.b), t, PAS*7, .14); }
+    else if (pas % 2 === 0) basse(mf(Gr.b + (pas % 8 === 6 ? 12 : 0)), t, PAS*1.7, .18);
+    // percussions
+    if (pas === 0 || (I > .5 && pas === 8)) taiko(t, 85, .45 + .3*I);
+    if (I > .2 && pas % 4 === 0) kick(t, .55 + .35*I);
+    if (I > .35 && (pas === 4 || pas === 12)) caisse(t);
+    if (I > .2 && (pas % 2 === 0 || I > .65)) charley(t, (pas % 4 === 2 ? .06 : .03)*(.6+.4*I));
+    if (I > .75 && mes % 2 === 1 && pas >= 12) taiko(t, [140,120,100,80][pas-12], .4);
+    // cuivres sur les changements d'accord
+    if (I > .45 && pas === 0) Gr.acc.forEach(m => cuivres(mf(m), t, PAS*6, .035));
+    if (I > .7 && pas === 10) Gr.acc.forEach(m => cuivres(mf(m), t, PAS*3, .03));
+    // mélodie héroïque
+    if (I > .55) for (const [st, m, d] of MELO[mes]) if (st === pas) lead(m, t, PAS*d);
+    if (I > .35 && mes === 7 && pas >= 12) caisse(t, .18 + (pas-12)*.05);
+    musPas++; musT += PAS;
+  }
+}
+
+// ---------- HUD ----------
+const pop = $('pop'), flash = $('flash');
+let hudSale = true, hudT = 0; const _hc = {};
+function majHud(){ hudSale = true; }
+function ecrit(id, v, prop='textContent'){ const k = id+prop; if (_hc[k] === v) return; _hc[k] = v; $(id)[prop] = v; }
+function largeur(id, pc){ const k = id+'w', v = Math.max(0, Math.min(100, pc)).toFixed(1)+'%'; if (_hc[k] === v) return; _hc[k] = v; (id.startsWith('b') && $(id).firstElementChild ? $(id).firstElementChild : $(id)).style.width = v; }
+function dessineHud(){
+  const pc = G.pv / M().pv * 100, nz = zombies.length + (boss ? 1 : 0);
+  ecrit('lNuit', G.phase === 'aube' ? `☀️ AUBE · nuit ${G.nuit+1} dans ${Math.max(0, Math.ceil((G.aubeFin - performance.now())/1000))} s` : `🌙 NUIT ${G.nuit} · 🧟 ${nz} zombie${nz>1?'s':''}`);
+  ecrit('nPv', `🧱 ${Math.round(pc)}%`); largeur('bPv', pc); ecrit('lPv', `BARRICADE EN ${M().nom} · ${Math.ceil(G.pv)} / ${M().pv}`);
+  ecrit('menace', pc < 30 ? 'ombre danger' : 'ombre', 'className');
+  ecrit('matMaison', M().nom);
+  if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `${G.maisonPts} / ${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `prochain niveau : ${MAISONS[G.niveau+1].nom} · abos + cadeaux`); }
+  else { ecrit('nMaison', 'MAX'); largeur('bMaison', 100); ecrit('niv', 'maison au niveau MAX ⚡'); }
+  ecrit('nMun', String(G.munitions)); ecrit('nMun2', String(G.munitions)); largeur('bMun', G.munitions/300*100);
+  ecrit('munitions', G.munitions <= 0 ? 'vide' : '', 'className');
+  if (boss){ ecrit('nBoss', `${Math.ceil(boss.pv)} / ${boss.pvMax}`); largeur('bBoss', boss.pv/boss.pvMax*100); ecrit('tBoss', String(Math.max(0, Math.ceil((boss.fin - performance.now())/1000)))); }
+  const top = []; for (const n in G.pts){ const v = G.pts[n]; if (top.length < 3 || v > top[top.length-1][1]){ top.push([n,v]); top.sort((a,b)=>b[1]-a[1]); if (top.length > 3) top.pop(); } }
+  ecrit('top', top.length ? top.map(([n],i)=>`<li>${['🥇','🥈','🥉'][i]} ${esc(n)}</li>`).join('') : '<li>sois le 1er 🎁</li>', 'innerHTML');
+  const dTxt = pc < 30 && G.phase !== 'aube' ? '⚠️ COMMENTEZ ! LA BARRICADE LÂCHE' : (G.munitions <= 0 && nz > 0 ? '🔫 PLUS DE BALLES : LIKEZ ❤️ !' : '');
+  ecrit('lDanger', dTxt); { const v = dTxt ? 'block' : 'none'; if (_hc.dan !== v){ _hc.dan = v; $('danger').style.display = v; $('regles').style.visibility = dTxt ? 'hidden' : 'visible'; } }
+  { const v = boss ? 'none' : 'block'; if (_hc.mun !== v){ _hc.mun = v; $('munitions').style.display = v; $('boss').style.display = boss ? 'block' : 'none'; } }
+}
+const file = []; let popOccupe = false;
+function popup(cls, nom, act, duree=2600, ava=''){ file.push({cls,nom,act,duree,ava}); if (file.length > 12) file.splice(0, file.length-12); suivant(); }
+function suivant(){ if (popOccupe || !file.length) return; popOccupe = true; const p = file.shift();
+  const img = p.ava ? `<img class="ava" src="${esc(p.ava)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  pop.innerHTML = `<div class="pop ombre ${p.cls}">${img}<div class="txt"><span class="nom">${esc(p.nom)}</span><span class="act">${p.act}</span></div></div>`;
+  const d = file.length > 4 ? p.duree*.45 : file.length > 1 ? p.duree*.7 : p.duree;
+  setTimeout(()=>{ pop.innerHTML=''; popOccupe=false; suivant(); }, d); }
+function flashBlanc(o=.8, coul='#fff'){ flash.style.background = coul; flash.style.transition='none'; flash.style.opacity=o; requestAnimationFrame(()=>{ flash.style.transition='opacity .6s'; flash.style.opacity=0; }); }
+const _pr = {};
+function pulseRegle(id){ const now = performance.now(); if (now - (_pr[id]||0) < 1200) return; _pr[id] = now; const e = $(id); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
+let secousse = 0;
+
+// ---------- classement ----------
+const PTS = { like:1, chat:3, partage:30, abo:50, diamant:20, kill:5 };
+let leader = null, leaderT = 0;
+function points(nom, n){ G.pts[nom] = (G.pts[nom]||0) + n;
+  if (nom !== leader && G.pts[nom] > (G.pts[leader]||0)){ const ancien = leader; leader = nom;
+    if (ancien && performance.now() - leaderT > 20000){ leaderT = performance.now(); popup('info', nom, '👑 passe N°1 des SURVIVANTS !', 2400); } } }
+
+// ---------- survivants ----------
+function placeSurvivants(){ const a = actifs(); a.forEach((s,i) => { const u = (i + .5)/a.length * 4, cote = Math.floor(u), k = (u - cote)*2 - 1;
+  const [x,z] = cote===0 ? [k*RS, RS] : cote===1 ? [RS, -k*RS] : cote===2 ? [-k*RS, -RS] : [-RS, k*RS]; s.x = x; s.z = z; if (s.rot === undefined) s.rot = Math.atan2(x, z); }); }
+function activeSurvivant(s){ s.etat = 'actif'; s.cd = rnd(0,.8); s.recul = 0; s.saut = 1;
+  if (!s.etiq) s.etiq = etiquette(); texteEtiquette(s.etiq, s.nom, 'rgba(255,45,111,.92)');
+  const a = actifs(); if (a.length > MAX_ACTIFS){ const vieux = a.find(x => x !== s); vieux.etat = 'reserve'; rendEtiquette(vieux.etiq); vieux.etiq = null; }
+  placeSurvivants(); }
+function renfortDepuisReserve(){ while (actifs().length < MAX_ACTIFS){ const r = G.survivants.filter(x => x.etat === 'reserve').pop(); if (!r) break; activeSurvivant(r); popup('info', r.nom, '🔁 revient défendre la maison', 1800); } }
+
+// ---------- zombies ----------
+function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
+  let a = Math.random(); a = a < .5 ? rnd(-Math.PI*.85, -Math.PI*.15) : a < .9 ? (Math.random()<.5 ? rnd(-.4,.5) : rnd(Math.PI-.5, Math.PI+.4)) : rnd(Math.PI*.2, Math.PI*.8);   // surtout par le haut et les côtés
+  const r = rnd(22, 26), pvMax = opt.pv || (2 + Math.floor(G.nuit/2));
+  const z = { x: opt.x ?? Math.cos(a)*r, z: opt.z ?? Math.sin(a)*r, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0 };
+  if (z.mordu){ z.etiq = etiquette(); texteEtiquette(z.etiq, '🧟 '+z.mordu.nom, 'rgba(110,40,160,.92)'); }
+  zombies.push(z); return z; }
+function tueZombie(z, par){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
+  particules(14, z.x, 1, z.z, [0x7bab5a, 0x3a3d33, 0x999999], 4, 3);
+  if (z.etiq) rendEtiquette(z.etiq);
+  if (par){ par.kills = (par.kills||0) + 1; points(par.nom, PTS.kill); }
+  if (z.mordu){ const s = z.mordu; s.etat = 'reserve'; popup('info', s.nom, '💉 soigné ! il redevient humain', 2000); renfortDepuisReserve(); }
+}
+const distBarr = (x, z) => Math.max(Math.abs(x), Math.abs(z)) - B;
+
+// ---------- règles : actions des spectateurs ----------
+function onAbonne(nom, ava, id){
+  pulseRegle('rAbo'); G.abos++;
+  let s = G.survivants.find(x => x.id === id);
+  if (!s){ s = { nom, id, ava, kills:0, etat:'reserve' }; G.survivants.push(s); }
+  activeSurvivant(s); points(nom, PTS.abo); gagnePts(1); bossDegat(30);
+  sonCadeau(); particules(30, s.x, 1.5, s.z, [0xff2d6f,0xff7a3d,0xffffff], 4, 4);
+  popup('abo', nom, '➕ abonné → 🔫 rejoint les survivants !', 2600, ava); dire('abo', false, 3000); majHud(); sauve();
+}
+function onLikes(nom, n){ pulseRegle('rLike'); const avant = G.munitions; G.munitions = Math.min(999, G.munitions + n*2); points(nom, n*PTS.like); bossDegat(n);
+  if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
+const dernierChat = new Map(), dernierPartage = new Map();
+function onChat(nom, id){ const now = performance.now(); if (now - (dernierChat.get(id)||0) < 4000) return; dernierChat.set(id, now);
+  pulseRegle('rChat'); points(nom, PTS.chat); bossDegat(5); lanceNom(nom);
+  setTimeout(() => { G.pv = Math.min(M().pv, G.pv + M().rep); majPlanches(); sonMarteau(); majHud(); }, 1100);
+  if (Math.random() < .08) dire('planche', false, 30000); }
+function onPartage(nom, id){ const now = performance.now(); if (now - (dernierPartage.get(id)||0) < 8000) return; dernierPartage.set(id, now);
+  points(nom, PTS.partage); bossDegat(30);
+  if (mines.length < 16){ const a = Math.random()*Math.PI*2, r = rnd(B+1.5, B+4); mines.push({ x:Math.cos(a)*r, z:Math.sin(a)*r, nom }); majMines(); }
+  popup('info', nom, '🔁 partage → 💣 mine posée devant la barricade', 2000); dire('mine', false, 8000); majHud(); }
+function onCadeau(nom, cadeau, dia, ava){
+  pulseRegle('rCad'); points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
+  if (dia >= 100){ frappeAerienne(nom); popup('mega', nom, `🎁 ${esc(cadeau)} → ✈️ FRAPPE AÉRIENNE !`, 4200, ava); dire('frappe', true, 3000); flashBlanc(.6); }
+  else if (dia >= 10){ const d = Math.min(30, 10 + dia/5); tourelle = { nom, fin: performance.now() + d*1000, cd:0 };
+    tourEtiq.material.map?.dispose(); tourEtiq.material.map = texTexte('🔫 '+[...nom].slice(0,14).join(''), 'rgba(255,184,0,.95)', '#2a1600'); tourEtiq.material.needsUpdate = true;
+    popup('cad', nom, `🎁 ${esc(cadeau)} → 🔫 MITRAILLEUSE sur le toit ${Math.round(d)} s`, 3200, ava); dire('mitrail', false, 3000); sonCadeau(); }
+  else { const n = Math.min(3, Math.ceil(dia/3)); for (let i=0;i<n;i++) setTimeout(() => grenade(nom), i*350);
+    popup('cad', nom, `🎁 ${esc(cadeau)} → 💣 ${n > 1 ? n+' GRENADES' : 'GRENADE'} !`, 2400, ava); dire('cad', false, 4000); sonCadeau(); }
+  majHud(); sauve();
+}
+function gagnePts(n){ G.maisonPts += n; while (G.niveau < MAISONS.length-1 && G.maisonPts >= MAISONS[G.niveau+1].pts){ G.niveau++; monteNiveau(); } }
+function monteNiveau(){ G.pv = M().pv; majMatMaison(); majPlanches(); sonNiveau(); flashBlanc(.6); dire('niveau', true);
+  particules(120, 0, 4, 0, [M().c, 0xffffff, 0xffd84a], 7, 6);
+  popup('mega', `🏠 MAISON EN ${M().nom} !`, `barricade réparée et plus solide : ${M().pv} PV${M().nom === 'LASER' ? ' + elle grille les zombies ⚡' : ''}`, 4200); }
+
+// ---------- armes ----------
+function zoneDense(){ let best = null, bn = -1; for (const z of zombies){ let n = 0; for (const o of zombies) if ((o.x-z.x)**2 + (o.z-z.z)**2 < 12) n++; if (n > bn){ bn = n; best = z; } } return best; }
+const grenades = [];
+function grenade(nom){ const c = zoneDense() || (boss ? { x:boss.x, z:boss.z } : { x:rnd(-8,8), z:rnd(-14,-8) });
+  grenades.push({ x0:0, z0:0, x1:c.x + rnd(-.5,.5), z1:c.z + rnd(-.5,.5), t:0, nom }); }
+function explose(x, z, r, degat, par){ explosionVisuelle(x, z, r); sonBoum();
+  for (const o of [...zombies]) if ((o.x-x)**2 + (o.z-z)**2 < r*r){ o.pv -= degat; if (o.pv <= 0) tueZombie(o, par); }
+  if (boss && (boss.x-x)**2 + (boss.z-z)**2 < (r+2)**2) bossDegat(degat*3); }
+let avion = null;
+const avionG = new THREE.Group(); { const m = new THREE.MeshLambertMaterial({ color:0x3b4a3a }); const f = new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,6), m); avionG.add(f);
+  const a = new THREE.Mesh(new THREE.BoxGeometry(9,.2,1.6), m); a.position.z = .4; avionG.add(a); const q = new THREE.Mesh(new THREE.BoxGeometry(3,.2,1), m); q.position.z = -2.6; avionG.add(q); }
+avionG.visible = false; scene.add(avionG);
+function frappeAerienne(nom){ avion = { t:0, nom, x: rnd(-4,4) }; avionG.visible = true; sonAvion(); }
+
+// ---------- boss « Lune de sang » ----------
+let prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
+function lanceBoss(){ boss = { x:0, z:-14, pv: 300 + 150*G.bossVaincus, v:.35, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
+  bossG.visible = bossEtiq.visible = true; sonRugit(); flashBlanc(.6, '#ff0030'); dire('boss', true); secousse = 1.2;
+  popup('alerte', '🌕 LUNE DE SANG !', `le BOSS arrive : ${BOSS_DUREE} s pour le tuer ❤️💬🎁 sinon il casse TOUT`, 4500); majHud(); }
+function bossDegat(n){ if (!boss || n <= 0) return; boss.pv -= n; if (boss.pv <= 0) finBoss(true); }
+function finBoss(ok){ if (!boss) return; const b = boss; boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
+  if (ok){ G.bossVaincus++; explosionVisuelle(b.x, b.z, 6); sonBoum(); particules(200, b.x, 3, b.z, [0x7bab5a,0xffd84a,0xff2d6f,0xffffff], 9, 7); flashBlanc(.9);
+    gagnePts(10); dire('bossok', true); anim.joie = 3; popup('mega', '👹 LE BOSS EST TOMBÉ !', 'vous êtes incroyables 🙏 → 🏠 +10 pour la maison', 4500); }
+  else { G.pv = 0; majPlanches(); sonRugit(); secousse = 2; flashBlanc(.8, '#ff0030');
+    const a = actifs().sort(() => Math.random()-.5).slice(0, 3); a.forEach(s => mord(s, b.x*.2, b.z*.2));
+    dire('bossko', true); popup('alerte', '👹 LE BOSS A TOUT CASSÉ', 'barricade détruite, 3 survivants mordus… commentez pour réparer 💬', 4500); }
+  majHud(); }
+
+// ---------- morsures, défaite, aube ----------
+function mord(s, x, z){ if (s.etat !== 'actif') return; s.etat = 'mordu'; rendEtiquette(s.etiq); s.etiq = null; placeSurvivants(); sonMorsure();
+  creeZombie({ x: s.x ?? x, z: s.z ?? z, pv: 6, v: 1.5, coul: 0x6a2c9a, mordu: s });
+  popup('alerte', s.nom, '🧟 a été mordu… tuez-le pour le soigner !', 2400); dire('mordu', false, 6000); renfortDepuisReserve(); }
+let barrCasseeDite = false;
+function attrape(){ sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
+  popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500);
+  for (const z of [...zombies]) tueZombie(z); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
+  if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
+  G.pv = M().pv; majPlanches(); demarreNuit(G.nuit, 4000); }
+function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.aSpawn = 10 + 6*n; G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
+  sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
+  popup('mega', `☀️ NUIT ${G.nuit} SURVÉCUE !`, `barricade +25 % · la nuit ${G.nuit+1} sera plus dure 😱`, 4200); majHud(); sauve(); }
+
+// ---------- connexion TikFinity ----------
+const etat = $('etat');
+if (P.has('debug')) { etat.style.display = 'block'; setInterval(()=>{ let v = $('etatVoix'); if (!v){ v = document.createElement('div'); v.id='etatVoix'; etat.after(v); v.style.cssText='position:fixed;left:50%;top:51%;transform:translateX(-50%);font:bold 20px sans-serif;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.8);z-index:9'; }
+  v.textContent = `${Math.round(1000/Math.max(1,dtMoy))} i/s · qualité ${qualite} · 🧟 ${zombies.length} · voix ${Object.keys(vBuf).length}/${NVOIX} · son ${AC ? AC.state : '—'}${vErr ? ' · '+vErr : ''}`; }, 500); }
+if (P.has('nohud')) hud.style.display = 'none';
+function nomDe(d){ return d?.nickname || d?.uniqueId || d?.user?.nickname || d?.user?.uniqueId || 'quelqu\'un'; }
+function idDe(d){ return String(d?.uniqueId || d?.userId || d?.user?.uniqueId || d?.user?.userId || nomDe(d)); }
+function avaDe(d){ const u = d?.profilePictureUrl || d?.user?.profilePictureUrl || d?.userDetails?.profilePictureUrls?.[0] || ''; return /^https:\/\//.test(u) ? u : ''; }
+const suivis = new Set();
+function traite(ev, d){
+  ev = String(ev||'').toLowerCase();
+  const social = ev === 'social' ? String(d?.displayType || d?.label || '') : '';
+  if (ev === 'follow' || /follow/i.test(social)) { const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d), id); }
+  else if (ev === 'share' || /share/i.test(social)) onPartage(nomDe(d), idDe(d));
+  else if (ev === 'gift') { if (d?.giftType === 1 && d?.repeatEnd === false) return; const n = (d?.repeatCount || 1), dia = (d?.diamondCount || 1) * n; onCadeau(nomDe(d), `${n>1? n+'× ':''}${d?.giftName || 'cadeau'}`, dia, avaDe(d)); }
+  else if (ev === 'subscribe') onCadeau(nomDe(d), '⭐ SUPER FAN', 100, avaDe(d));
+  else if (ev === 'like') onLikes(nomDe(d), d?.likeCount || 1);
+  else if (ev === 'chat') onChat(nomDe(d), idDe(d));
+}
+let nbRecus = 0;
+function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
+  ws.onopen = () => { etat.textContent = 'TikFinity : connecté ✓'; etat.style.borderColor = '#3dff8a'; };
+  ws.onclose = () => { etat.textContent = 'TikFinity : déconnecté ✗'; etat.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
+  ws.onmessage = e => { let ev='?'; try { const m = JSON.parse(e.data); ev = m.event || m.type || Object.keys(m).join(','); traite(ev, m.data || m); } catch(_){ ev = 'illisible'; } nbRecus++; etat.textContent = `TikFinity : connecté ✓ · reçus ${nbRecus} · dernier : ${ev}`; }; }
+if (!DEMO) connecte();
+
+// ---------- mode test : ?demo ou touches ----------
+const PSEUDOS = ['yanis_93','lea.mtl','sofiane','kenza_off','noah.zz','ines💫','rayan_pro','lina.b','mehdi_75','sarah.k','adam.yt','nour_77'];
+const idTest = () => 'test'+Math.random();
+addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase();
+  if (k==='a') traite('follow', { nickname: au(PSEUDOS)+Math.floor(Math.random()*99), uniqueId: idTest() });
+  if (k==='t') traite('chat', { nickname: au(PSEUDOS), uniqueId: idTest(), comment:'go !' });
+  if (k==='l') traite('like', { nickname: au(PSEUDOS), likeCount:15 });
+  if (k==='h') { for (let i=0;i<10;i++) setTimeout(()=>traite('like', { nickname: au(PSEUDOS), likeCount:12 }), i*150); }
+  if (k==='g') traite('gift', { nickname: au(PSEUDOS), giftName:'Rose', diamondCount:1 });
+  if (k==='k') traite('gift', { nickname: au(PSEUDOS), giftName:'Donut', diamondCount:30 });
+  if (k==='m') traite('gift', { nickname: au(PSEUDOS), giftName:'Lion', diamondCount:500 });
+  if (k==='p') traite('social', { nickname: au(PSEUDOS), uniqueId: idTest(), displayType:'pm_mt_guidance_share' });
+  if (k==='b') { if (boss) finBoss(false); else lanceBoss(); }
+  if (k==='v') { G.pv = Math.min(G.pv, M().pv*.2); majPlanches(); majHud(); }
+  if (k==='z') { for (let i=0;i<15;i++) creeZombie(); }
+  if (k==='n') { for (const z of [...zombies]) tueZombie(z); G.aSpawn = 0; }
+  if (k==='u') gagnePts(MAISONS[Math.min(MAISONS.length-1, G.niveau+1)].pts - G.maisonPts);
+});
+addEventListener('pointerdown', () => audio());
+if (DEMO) {
+  for (let i=0;i<8;i++) setTimeout(() => traite('follow', { nickname: PSEUDOS[i], uniqueId: idTest() }), 600 + i*400);
+  setInterval(()=>traite('like', { nickname: au(PSEUDOS), likeCount: 4+Math.floor(Math.random()*12) }), 1000);
+  setInterval(()=>traite('chat', { nickname: au(PSEUDOS), uniqueId: idTest(), comment: 'go' }), 2600);
+  setInterval(()=>traite('follow', { nickname: au(PSEUDOS)+Math.floor(Math.random()*99), uniqueId: idTest() }), 9000);
+  setInterval(()=>{ const r = Math.random(); traite('gift', r<.6 ? { nickname: au(PSEUDOS), giftName:'Rose', diamondCount:1 } : r<.9 ? { nickname: au(PSEUDOS), giftName:'Donut', diamondCount:30 } : { nickname: au(PSEUDOS), giftName:'Lion', diamondCount:500 }); }, 8000);
+  setInterval(()=>traite('social', { nickname: au(PSEUDOS), uniqueId: idTest(), displayType:'share' }), 15000);
+}
+
+// ---------- sauvegarde en cas de plantage (6 h) · ?reset pour repartir de zéro ----------
+const CLE = 'zombie-live-v1', PERSIST = !DEMO && !P.has('nosave');
+let sauveT = 0;
+function sauve(){ if (!PERSIST || sauveT) return; sauveT = setTimeout(() => { sauveT = 0; try {
+  const pts = Object.fromEntries(Object.entries(G.pts).sort((a,b)=>b[1]-a[1]).slice(0,300));
+  localStorage.setItem(CLE, JSON.stringify({ t:Date.now(), nuit:G.nuit, pv:G.pv, munitions:G.munitions, maisonPts:G.maisonPts, niveau:G.niveau, abos:G.abos, bossVaincus:G.bossVaincus, pts,
+    survivants: G.survivants.slice(-200).map(s => ({ nom:s.nom, id:s.id, ava:s.ava, kills:s.kills, etat: s.etat === 'actif' ? 'actif' : 'reserve' })), suivis:[...suivis].slice(-5000) })); } catch(e){} }, 1000); }
+function restaure(){
+  if (P.has('reset')) { try { localStorage.removeItem(CLE); } catch(e){} return; }
+  if (!PERSIST) return; let d; try { d = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch(e){}
+  if (!d || Date.now() - d.t > 6*3600e3) return;
+  Object.assign(G, { nuit:d.nuit||1, munitions:d.munitions??60, maisonPts:d.maisonPts||0, niveau:d.niveau||0, abos:d.abos||0, bossVaincus:d.bossVaincus||0, pts:d.pts||{} });
+  G.pv = Math.min(M().pv, Math.max(M().pv*.5, d.pv||0));
+  (d.suivis||[]).forEach(x => suivis.add(x));
+  G.survivants = (d.survivants||[]).map(s => ({ ...s, etat:'reserve' })); renfortDepuisReserve();
+  leader = Object.entries(G.pts).sort((a,b)=>b[1]-a[1])[0]?.[0] || null; }
+restaure();
+majMatMaison(); majPlanches(); demarreNuit(G.nuit, 3000);
+setInterval(sauve, 10000);
+
+// ---------- qualité automatique (si l'ordi n'arrive pas à suivre) ----------
+let qualite = 0, qN = 0, qT = 0;
+function qualiteAuto(now){ if (P.has('hq')) return; if (!qT){ qT = now + 5000; return; } if (now < qT){ qN = 0; return; } qN++;
+  if (now - qT < 4000) return; const fps = qN/((now - qT)/1000); qN = 0; qT = now;
+  if (fps >= 24 || qualite >= 2) return; qualite++;
+  rendu.setPixelRatio(qualite === 1 ? .8 : .62); taille(); console.log('qualité allégée →', qualite, fps.toFixed(1), 'i/s'); }
+
+// ---------- boucle ----------
+let t0 = performance.now(), tPrec = t0, dtMoy = 16, prochainEclair = 6, eclairE = 0, grogneT = 0;
+dessineHud();
+function boucle(now){
+  const t = (now - t0)/1000, dtBrut = now - tPrec, dt = Math.min(.05, dtBrut/1000); tPrec = now; dtMoy += (dtBrut - dtMoy)*.05;
+
+  // --- déroulement de la nuit ---
+  if (G.phase === 'nuit'){
+    if (G.aSpawn > 0 && now > G.spawnT){ if (creeZombie()) G.aSpawn--; G.spawnT = now + Math.max(350, 1500 - 90*G.nuit) * rnd(.6,1.4); }
+    if (G.aSpawn <= 0 && zombies.length === 0 && !boss) aube();
+    if (!boss && BOSS_MIN > 0 && now > prochainBoss) lanceBoss();
+  } else if (G.phase === 'aube' && now > G.aubeFin) demarreNuit(G.nuit + 1);
+  if (boss && now > boss.fin) finBoss(false);
+
+  // --- zombies ---
+  const a = actifs(), barrOK = G.pv > 0;
+  let attaquent = 0;
+  for (let i=zombies.length-1;i>=0;i--){ const z = zombies[i]; if (!zombies.includes(z)) continue;
+    let tx = 0, tz = 0, cible = null;
+    const db = distBarr(z.x, z.z);
+    if (!barrOK || db < -.3){ // dans la cour : vers le survivant le plus proche, sinon vers la maison
+      let bd = 1e9; for (const s of a){ const d = (s.x-z.x)**2 + (s.z-z.z)**2; if (d < bd){ bd = d; cible = s; } }
+      if (cible){ tx = cible.x; tz = cible.z; } }
+    const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1;
+    z.rot = Math.atan2(dx, dz);
+    if (barrOK && db <= .45 && db > -.3){ // contre la barricade : ils tapent
+      attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 1; G.pv = Math.max(0, G.pv - 1); majPlanches(); }
+      if (M().nom === 'LASER' && Math.random() < dt*1.2){ z.pv -= 1; traceur(z.x*.95, 1.2, z.z*.95, z.x, 1.2, z.z); if (Math.random()<.3) sonLaser(); if (z.pv <= 0) tueZombie(z); }
+    } else if (cible && d < .8){ mord(cible, z.x, z.z); }
+    else if (!cible && Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6){ attrape(); break; }
+    else { const v = z.v * dt; z.x += dx/d*v; z.z += dz/d*v; }
+    // mines
+    for (let m=mines.length-1;m>=0;m--){ const mi = mines[m]; if ((mi.x-z.x)**2 + (mi.z-z.z)**2 < 1){ mines.splice(m,1); majMines(); explose(mi.x, mi.z, 3.2, 10, G.survivants.find(s => s.nom === mi.nom)); break; } }
+  }
+  if (barrOK && G.pv <= 0 && !barrCasseeDite){ barrCasseeDite = true; dire('cassee', true); flashBlanc(.5, '#ff0030'); popup('alerte', '🧱 LA BARRICADE EST TOMBÉE', 'ils rentrent ! 💬 commentez pour la réparer', 3000); }
+  if (G.pv > M().pv*.3) barrCasseeDite = false;
+  if (G.pv/M().pv < .3 && G.phase === 'nuit' && zombies.length) dire('danger', false, 14000);
+  if (G.pv/M().pv < .3 && Math.floor(t/1.1) !== Math.floor((t-dt)/1.1) && zombies.length) sonCoeur();
+  if (zombies.length && now > grogneT){ grogneT = now + rnd(900, 2600) / Math.min(3, 1 + zombies.length/15); sonGrogne(); }
+
+  // --- boss ---
+  if (boss){ const db = distBarr(boss.x, boss.z); if (db > 1.2){ boss.z += boss.v*dt; } else if (G.pv > 0 && Math.random() < dt*2){ G.pv = Math.max(0, G.pv - 3); majPlanches(); secousse = Math.max(secousse, .4); }
+    boss.ph += dt*4; }
+
+  // --- tirs des survivants (consomment des munitions) ---
+  const cibles = boss ? [...zombies, boss] : zombies;
+  for (const s of a){ s.cd -= dt; s.recul = Math.max(0, (s.recul||0) - dt*6); s.saut = Math.max(0, (s.saut||0) - dt*2);
+    let c = null, bd = 14*14; for (const z of cibles){ const d = (z.x-s.x)**2 + (z.z-s.z)**2; if (d < bd){ bd = d; c = z; } }
+    if (c) s.rot = Math.atan2(c.x - s.x, c.z - s.z);
+    if (c && s.cd <= 0 && G.munitions > 0){ s.cd = rnd(.75, 1.05); G.munitions--; s.recul = 1; traceur(s.x, 1.05, s.z, c.x + rnd(-.2,.2), c === boss ? 3 : 1.1, c.z + rnd(-.2,.2)); sonTir(false);
+      if (Math.random() < .85){ if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, s); } } }
+    else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = 2; if (Math.random() < .2) sonClic(); } }
+  if (G.munitions <= 0 && cibles.length) dire('munitions', false, 25000);
+  // Abdel tire au pistolet (sans munitions, lentement)
+  anim.tir -= dt;
+  { let c = null, bd = 13*13; for (const z of cibles){ const d = z.x*z.x + z.z*z.z; if (d < bd){ bd = d; c = z; } }
+    if (c){ abdel.rotation.y += (Math.atan2(c.x, c.z) - abdel.rotation.y) * Math.min(1, dt*8);
+      if (anim.tir <= 0){ anim.tir = 1.4; traceur(0, 4.6, 0, c.x, c === boss ? 3 : 1.1, c.z); sonTir(true); if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c); } } } }
+  // tourelle des cadeaux moyens
+  if (tourelle){ tourG.visible = tourEtiq.visible = true; tourEtiq.position.set(1.6, 6.4, 1.6); tourelle.cd -= dt;
+    let c = null, bd = 18*18; for (const z of cibles){ const d = (z.x-1.6)**2 + (z.z-1.6)**2; if (d < bd){ bd = d; c = z; } }
+    if (c){ tourG.rotation.y = Math.atan2(c.x - 1.6, c.z - 1.6);
+      if (tourelle.cd <= 0){ tourelle.cd = .12; traceur(1.6, 4.1, 1.6, c.x + rnd(-.3,.3), c === boss ? 3 : 1.1, c.z + rnd(-.3,.3)); sonTir(true);
+        if (c === boss) bossDegat(2); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, G.survivants.find(s => s.nom === tourelle.nom) || { nom:tourelle.nom }); } } }
+    if (now > tourelle.fin){ tourelle = null; tourG.visible = tourEtiq.visible = false; } }
+  // grenades lancées depuis le toit
+  for (let i=grenades.length-1;i>=0;i--){ const gr = grenades[i]; gr.t += dt/.9; if (gr.t >= 1){ grenades.splice(i,1); explose(gr.x1, gr.z1, 3.5, 10, G.survivants.find(s => s.nom === gr.nom) || { nom:gr.nom }); continue; }
+    particules(1, gr.x0 + (gr.x1-gr.x0)*gr.t, 4 + Math.sin(gr.t*Math.PI)*6, gr.z0 + (gr.z1-gr.z0)*gr.t, [0xffd84a], .2, 0); }
+  // frappe aérienne : l'avion passe et tout explose sur son passage
+  if (avion){ avion.t += dt/2.6; const zA = -34 + 68*avion.t; avionG.position.set(avion.x, 12, zA); avionG.rotation.set(0, 0, Math.sin(t*3)*.1);
+    if (!avion.boum && avion.t > .35){ avion.boum = true; let k = 0; for (const z of [...zombies]) setTimeout(() => { if (zombies.includes(z)) explose(z.x, z.z, 2.5, 99, { nom:avion?.nom || '' }); }, (k++ % 12)*90);
+      if (boss) bossDegat(boss.pvMax*.3); for (let i=0;i<6;i++) setTimeout(() => explosionVisuelle(rnd(-10,10), rnd(-16,8), 4), i*120); }
+    if (avion.t >= 1){ avion = null; avionG.visible = false; } }
+
+  // --- dessin des zombies ---
+  let n = 0;
+  for (const z of zombies){ const marche = Math.sin(t*6 + z.ph);
+    _o.position.set(z.x, Math.abs(marche)*.08, z.z); _o.rotation.set(0, z.rot || 0, marche*.08); _o.scale.setScalar(z.mordu ? 1.5 : 1.35); _o.updateMatrix();
+    zCorps.setMatrixAt(n, _o.matrix); zHaut.setMatrixAt(n, _o.matrix); zHaut.setColorAt(n, _c.setHex(z.coul)); n++;
+    if (z.etiq) z.etiq.sp.position.set(z.x, 3.3, z.z); }
+  zCorps.count = zHaut.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
+  if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, 0, Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 7.4, boss.z); }
+  // --- dessin des survivants ---
+  n = 0;
+  for (const s of a){ _o.position.set(s.x - Math.sin(s.rot)*s.recul*.08, Math.sin(s.saut*Math.PI)*.6, s.z - Math.cos(s.rot)*s.recul*.08); _o.rotation.set(0, s.rot, 0); _o.scale.setScalar(1.35); _o.updateMatrix();
+    survCorps.setMatrixAt(n, _o.matrix); survHaut.setMatrixAt(n, _o.matrix); survHaut.setColorAt(n, _c.setHex(COUL_T[(s.nom.length*7 + s.nom.charCodeAt(0)) % COUL_T.length])); n++;
+    if (s.etiq) s.etiq.sp.position.set(s.x, 3.1, s.z); }
+  survCorps.count = survHaut.count = n; survCorps.instanceMatrix.needsUpdate = survHaut.instanceMatrix.needsUpdate = true; if (survHaut.instanceColor) survHaut.instanceColor.needsUpdate = true;
+
+  // --- effets ---
+  { let k = 0; for (let i=traceurs.length-1;i>=0;i--){ traceurs[i].vie -= dt; if (traceurs[i].vie <= 0) traceurs.splice(i,1); }
+    for (const tr of traceurs){ trPos.set(tr.a, k*6); k++; } trGeo.setDrawRange(0, k*2); trGeo.attributes.position.needsUpdate = true; }
+  { let np = 0; for (let i=0;i<parts.length;i++){ const p = parts[i]; p.vy -= 12*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt; p.rx += 7*dt; p.ry += 5*dt; p.vie -= dt;
+      if (p.vie <= 0 || p.y < 0) continue; parts[np] = p; _o.position.set(p.x,p.y,p.z); _o.rotation.set(p.rx,p.ry,0); _o.scale.setScalar(1); _o.updateMatrix(); instP.setMatrixAt(np, _o.matrix); instP.setColorAt(np, p.c); np++; }
+    parts.length = np; instP.count = np; if (np){ instP.instanceMatrix.needsUpdate = true; instP.instanceColor.needsUpdate = true; } }
+  for (let i=boums.length-1;i>=0;i--){ const b = boums[i]; b.t += dt*2.2; b.s.scale.setScalar(b.r*2.4*Math.min(1, b.t*3)); b.s.material.opacity = Math.max(0, 1 - b.t);
+    if (b.t >= 1){ scene.remove(b.s); b.s.material.dispose(); boums.splice(i,1); } }
+  for (let i=noms3d.length-1;i>=0;i--){ const c = noms3d[i]; c.t += dt/1.1; const k = Math.min(1, c.t);
+    c.sp.position.set(c.xc*k, 9 - 6*k + Math.sin(k*Math.PI)*2, c.zc*k); c.sp.material.opacity = k > .85 ? (1-k)/.15 : 1;
+    if (c.t >= 1){ scene.remove(c.sp); c.sp.material.map.dispose(); c.sp.material.dispose(); noms3d.splice(i,1); particules(8, c.xc, 1, c.zc, [0xb07bff, 0xd9b07a], 3, 3); } }
+  // mines qui clignotent
+  mineMesh.material.emissive.setHex(Math.sin(t*8) > 0 ? 0xaa0000 : 0x200000);
+
+  // --- ambiance : aube, boss, éclairs ---
+  const cibleCiel = boss ? CIEL_BOSS : G.phase === 'aube' ? CIEL_AUBE : CIEL_NUIT;
+  scene.background.lerp(cibleCiel, Math.min(1, dt*1.5)); scene.fog.color.copy(scene.background);
+  hemi.intensity += ((G.phase === 'aube' ? 2.2 : boss ? 1.1 : 1.5) - hemi.intensity) * Math.min(1, dt*1.5);
+  luneSp.material.color.lerp(_c.setHex(boss ? 0xff2030 : 0xdfe8ff), Math.min(1, dt*2));
+  if (t > prochainEclair){ eclairE = 1; prochainEclair = t + rnd(8, 18); }
+  eclairE *= Math.pow(.03, dt); eclairL.intensity = eclairE*3;
+  // pression → musique + vignette
+  const proches = zombies.filter(z => distBarr(z.x, z.z) < 6).length;
+  Icible = G.phase === 'aube' ? .05 : boss ? .95 : Math.min(1, .2 + proches/18*.5 + (1 - G.pv/M().pv)*.45 + (G.pv <= 0 ? .2 : 0));
+  { const o = (Math.round(Math.max(0, 1 - G.pv/M().pv - .55)*1.8*50)/50).toString(); if (_hc.vig !== o){ _hc.vig = o; $('vignette').style.opacity = o; } }
+
+  // --- Abdel ---
+  anim.joie = Math.max(0, anim.joie - dt); anim.peur = Math.max(0, anim.peur - dt);
+  const peur = G.pv/M().pv < .3 && zombies.length;
+  abdel.position.y = 3.3 + Math.abs(Math.sin(t*9))*.2*Math.min(1, anim.joie);
+  const brasJ = anim.joie > 0 ? 2.6 + Math.sin(t*14)*.4 : 0;
+  bG.rotation.z = -brasJ*.55; bD.rotation.z = brasJ*.55; bD.rotation.x = anim.joie > 0 ? 0 : -1.4; bG.rotation.x = anim.joie > 0 ? 0 : peur ? -1 + Math.sin(t*20)*.1 : -.2;
+  corps.rotation.z = peur ? Math.sin(t*25)*.03 : 0;
+  bouche.scale.set(1, vParle ? 1 + Math.abs(Math.sin(t*17))*2.2 : peur ? 3 : 1, 1);
+
+  // --- HUD + caméra ---
+  if (Math.floor(t*4) !== Math.floor((t-dt)*4)) hudSale = true;
+  if (hudSale && now - hudT > 150){ hudSale = false; hudT = now; dessineHud(); }
+  secousse = Math.max(0, secousse - dt*1.8); const s = secousse*secousse*.4;
+  cam.position.set(CAM[0] + (Math.random()-.5)*s, CAM[1] + (Math.random()-.5)*s, CAM[2] + Math.sin(t*.2)*.4);
+  cam.lookAt(CAM[3], CAM[4], CAM[5]);
+  qualiteAuto(now);
+  rendu.render(scene, cam);
+  requestAnimationFrame(boucle);
+}
+requestAnimationFrame(boucle);
+window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length });
+</script>
+</body>
+</html>
