@@ -576,11 +576,11 @@ function mord(s, x, z){ if (s.etat !== 'actif') return; s.etat = 'mordu'; rendEt
   creeZombie({ x: s.x ?? x, z: s.z ?? z, pv: 6, v: 1.5, coul: 0x6a2c9a, mordu: s });
   popup('alerte', s.nom, '🧟 a été mordu… tuez-le pour le soigner !', 2400); dire('mordu', false, 6000); renfortDepuisReserve(); }
 let barrCasseeDite = false;
-function attrape(){ sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
+function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:z&&z.x,z:z&&z.z,pv:G.pv,act:actifs().length,boss:!!boss})); sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
   popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500);
   for (const z of [...zombies]) tueZombie(z); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
-  G.pv = M().pv; majPlanches(); demarreNuit(G.nuit, 4000); }
+  G.pv = M().pv; G.munitions = Math.max(G.munitions, 40); majPlanches(); demarreNuit(G.nuit, 4000); }
 function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.aSpawn = 10 + 6*n; G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
@@ -695,9 +695,9 @@ function boucle(now){
     if (barrOK && db <= .45 && db > -.3){ // contre la barricade : ils tapent
       attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 1; G.pv = Math.max(0, G.pv - 1); majPlanches(); }
       if (M().nom === 'LASER' && Math.random() < dt*1.2){ z.pv -= 1; traceur(z.x*.95, 1.2, z.z*.95, z.x, 1.2, z.z); if (Math.random()<.3) sonLaser(); if (z.pv <= 0) tueZombie(z); }
-    } else if (cible && d < .8){ mord(cible, z.x, z.z); }
-    else if (!cible && Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6){ attrape(); break; }
-    else { const v = z.v * dt; z.x += dx/d*v; z.z += dz/d*v; }
+    } else if (cible && d < .8){ z.mord = (z.mord||0) + dt; if (z.mord > 1.6){ z.mord = 0; mord(cible, z.x, z.z); } }
+    else if (!cible && Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6){ z.mord = (z.mord||0) + dt; anim.peur = 1; if (z.mord > 2.5){ attrape(z); break; } }
+    else { z.mord = 0; const v = z.v * dt; z.x += dx/d*v; z.z += dz/d*v; }
     // mines
     for (let m=mines.length-1;m>=0;m--){ const mi = mines[m]; if ((mi.x-z.x)**2 + (mi.z-z.z)**2 < 1){ mines.splice(m,1); majMines(); explose(mi.x, mi.z, 3.2, 10, G.survivants.find(s => s.nom === mi.nom)); break; } }
   }
@@ -802,7 +802,7 @@ function boucle(now){
   requestAnimationFrame(boucle);
 }
 requestAnimationFrame(boucle);
-window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length });
+window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length, pv: Math.round(G.pv), phase: G.phase, nuit: G.nuit, boss: boss ? Math.round(boss.pv) : 0, mun: G.munitions, mordus: G.survivants.filter(x=>x.etat==='mordu').length, reserve: G.survivants.filter(x=>x.etat==='reserve').length, niveau: G.niveau });
 </script>
 </body>
 </html>
