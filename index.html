@@ -130,7 +130,7 @@ const MAISONS = [
   { nom:'ACIER', c:0x4f5d6e, pv:180, rep:6, pts:80 },
   { nom:'LASER', c:0x39e6ff, pv:240, rep:8, pts:140, e:0x1aa8ff },
 ];
-const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60;
+const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 800);
 const G = {
   nuit:1, phase:'nuit', aubeFin:0, aSpawn:0, spawnT:0,
   pv:MAISONS[0].pv, munitions:60, maisonPts:0, niveau:0,
@@ -271,7 +271,7 @@ let tourelle = null;    // { nom, fin, cd, rot }
 
 // boss : un gros zombie à part
 const bossCorps = new THREE.Mesh(geoZCorps, matVC), bossHaut = new THREE.Mesh(geoZHaut, new THREE.MeshLambertMaterial({ color:0x5a0a14, emissive:0x300000 }));
-const bossG = new THREE.Group(); bossG.add(bossCorps, bossHaut); bossG.scale.setScalar(3.2); bossG.visible = false; scene.add(bossG);
+const bossG = new THREE.Group(); bossG.add(bossCorps, bossHaut); bossG.scale.setScalar(3.8); bossG.visible = false; scene.add(bossG);
 const bossEtiq = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('👹 LE BOSS', 'rgba(170,0,20,.95)'), depthTest:false })); bossEtiq.scale.set(4.4,.96,1); bossEtiq.renderOrder = 10; bossEtiq.visible = false; scene.add(bossEtiq);
 
 // mines (partages)
@@ -468,8 +468,9 @@ function dessineHud(){
 const file = []; let popOccupe = false;
 function popup(cls, nom, act, duree=2600, ava=''){ file.push({cls,nom,act,duree,ava}); if (file.length > 12) file.splice(0, file.length-12); suivant(); }
 function suivant(){ if (popOccupe || !file.length) return; popOccupe = true; const p = file.shift();
+  const lg = [...String(p.nom)].length, fs = lg > 22 ? 42 : lg > 16 ? 50 : 62;
   const img = p.ava ? `<img class="ava" src="${esc(p.ava)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
-  pop.innerHTML = `<div class="pop ombre ${p.cls}">${img}<div class="txt"><span class="nom">${esc(p.nom)}</span><span class="act">${p.act}</span></div></div>`;
+  pop.innerHTML = `<div class="pop ombre ${p.cls}">${img}<div class="txt"><span class="nom" style="font-size:${fs}px">${esc(p.nom)}</span><span class="act">${p.act}</span></div></div>`;
   const d = file.length > 4 ? p.duree*.45 : file.length > 1 ? p.duree*.7 : p.duree;
   setTimeout(()=>{ pop.innerHTML=''; popOccupe=false; suivant(); }, d); }
 function flashBlanc(o=.8, coul='#fff'){ flash.style.background = coul; flash.style.transition='none'; flash.style.opacity=o; requestAnimationFrame(()=>{ flash.style.transition='opacity .6s'; flash.style.opacity=0; }); }
@@ -500,11 +501,11 @@ function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
   const z = { x: opt.x ?? Math.cos(a)*r, z: opt.z ?? Math.sin(a)*r, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0 };
   if (z.mordu){ z.etiq = etiquette(); texteEtiquette(z.etiq, '🧟 '+z.mordu.nom, 'rgba(110,40,160,.92)'); }
   zombies.push(z); return z; }
-function tueZombie(z, par){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
+function tueZombie(z, par, silence){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
   particules(14, z.x, 1, z.z, [0x7bab5a, 0x3a3d33, 0x999999], 4, 3);
   if (z.etiq) rendEtiquette(z.etiq);
   if (par){ par.kills = (par.kills||0) + 1; points(par.nom, PTS.kill); }
-  if (z.mordu){ const s = z.mordu; s.etat = 'reserve'; popup('info', s.nom, '💉 soigné ! il redevient humain', 2000); renfortDepuisReserve(); }
+  if (z.mordu && !silence){ const s = z.mordu; s.etat = 'reserve'; popup('info', s.nom, '💉 soigné ! il redevient humain', 2000); renfortDepuisReserve(); }
 }
 const distBarr = (x, z) => Math.max(Math.abs(x), Math.abs(z)) - B;
 
@@ -559,7 +560,7 @@ function frappeAerienne(nom){ avion = { t:0, nom, x: rnd(-4,4) }; avionG.visible
 
 // ---------- boss « Lune de sang » ----------
 let prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
-function lanceBoss(){ boss = { x:0, z:-14, pv: 300 + 150*G.bossVaincus, v:.35, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
+function lanceBoss(){ boss = { x: Math.random() < .5 ? -12.5 : 12.5, z: rnd(-2, 1.5), pv: BOSS_PV*(1 + .5*G.bossVaincus), v:.6, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
   bossG.visible = bossEtiq.visible = true; sonRugit(); flashBlanc(.6, '#ff0030'); dire('boss', true); secousse = 1.2;
   popup('alerte', '🌕 LUNE DE SANG !', `le BOSS arrive : ${BOSS_DUREE} s pour le tuer ❤️💬🎁 sinon il casse TOUT`, 4500); majHud(); }
 function bossDegat(n){ if (!boss || n <= 0) return; boss.pv -= n; if (boss.pv <= 0) finBoss(true); }
@@ -578,7 +579,7 @@ function mord(s, x, z){ if (s.etat !== 'actif') return; s.etat = 'mordu'; rendEt
 let barrCasseeDite = false;
 function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:z&&z.x,z:z&&z.z,pv:G.pv,act:actifs().length,boss:!!boss})); sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
   popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500);
-  for (const z of [...zombies]) tueZombie(z); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
+  for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 40); majPlanches(); demarreNuit(G.nuit, 4000); }
 function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.aSpawn = 10 + 6*n; G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
@@ -708,7 +709,7 @@ function boucle(now){
   if (zombies.length && now > grogneT){ grogneT = now + rnd(900, 2600) / Math.min(3, 1 + zombies.length/15); sonGrogne(); }
 
   // --- boss ---
-  if (boss){ const db = distBarr(boss.x, boss.z); if (db > 1.2){ boss.z += boss.v*dt; } else if (G.pv > 0 && Math.random() < dt*2){ G.pv = Math.max(0, G.pv - 3); majPlanches(); secousse = Math.max(secousse, .4); }
+  if (boss){ const db = distBarr(boss.x, boss.z); if (db > 1.2){ const d = Math.hypot(boss.x, boss.z) || 1; boss.x -= boss.x/d*boss.v*dt; boss.z -= boss.z/d*boss.v*dt; } else if (G.pv > 0 && Math.random() < dt*1.6){ G.pv = Math.max(0, G.pv - 1.5); majPlanches(); secousse = Math.max(secousse, .4); }
     boss.ph += dt*4; }
 
   // --- tirs des survivants (consomment des munitions) ---
@@ -748,7 +749,7 @@ function boucle(now){
     zCorps.setMatrixAt(n, _o.matrix); zHaut.setMatrixAt(n, _o.matrix); zHaut.setColorAt(n, _c.setHex(z.coul)); n++;
     if (z.etiq) z.etiq.sp.position.set(z.x, 3.3, z.z); }
   zCorps.count = zHaut.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
-  if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, 0, Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 7.4, boss.z); }
+  if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, Math.atan2(-boss.x, -boss.z), Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 8.6, boss.z); }
   // --- dessin des survivants ---
   n = 0;
   for (const s of a){ _o.position.set(s.x - Math.sin(s.rot)*s.recul*.08, Math.sin(s.saut*Math.PI)*.6, s.z - Math.cos(s.rot)*s.recul*.08); _o.rotation.set(0, s.rot, 0); _o.scale.setScalar(1.35); _o.updateMatrix();
