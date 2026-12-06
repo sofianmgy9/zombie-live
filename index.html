@@ -466,12 +466,13 @@ function dessineHud(){
   { const v = boss ? 'none' : 'block'; if (_hc.mun !== v){ _hc.mun = v; $('munitions').style.display = v; $('boss').style.display = boss ? 'block' : 'none'; } }
 }
 const file = []; let popOccupe = false;
-function popup(cls, nom, act, duree=2600, ava=''){ file.push({cls,nom,act,duree,ava}); if (file.length > 12) file.splice(0, file.length-12); suivant(); }
+function popup(cls, nom, act, duree=2600, ava='', cle='', prio=false){ if (cle) for (let i=file.length-1;i>=0;i--) if (file[i].cle === cle) file.splice(i,1);
+  const p = {cls,nom,act,duree,ava,cle}; if (prio) file.unshift(p); else file.push(p); if (file.length > 10) file.splice(prio ? 10 : 0, file.length-10); suivant(); }
 function suivant(){ if (popOccupe || !file.length) return; popOccupe = true; const p = file.shift();
   const lg = [...String(p.nom)].length, fs = lg > 22 ? 42 : lg > 16 ? 50 : 62;
   const img = p.ava ? `<img class="ava" src="${esc(p.ava)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   pop.innerHTML = `<div class="pop ombre ${p.cls}">${img}<div class="txt"><span class="nom" style="font-size:${fs}px">${esc(p.nom)}</span><span class="act">${p.act}</span></div></div>`;
-  const d = file.length > 4 ? p.duree*.45 : file.length > 1 ? p.duree*.7 : p.duree;
+  const d = file.length > 3 ? Math.min(1600, p.duree*.45) : file.length > 0 ? p.duree*.65 : p.duree;
   setTimeout(()=>{ pop.innerHTML=''; popOccupe=false; suivant(); }, d); }
 function flashBlanc(o=.8, coul='#fff'){ flash.style.background = coul; flash.style.transition='none'; flash.style.opacity=o; requestAnimationFrame(()=>{ flash.style.transition='opacity .6s'; flash.style.opacity=0; }); }
 const _pr = {};
@@ -531,7 +532,7 @@ function onPartage(nom, id){ const now = performance.now(); if (now - (dernierPa
   popup('info', nom, '🔁 partage → 💣 mine posée devant la barricade', 2000); dire('mine', false, 8000); majHud(); }
 function onCadeau(nom, cadeau, dia, ava){
   pulseRegle('rCad'); points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
-  if (dia >= 100){ frappeAerienne(nom); popup('mega', nom, `🎁 ${esc(cadeau)} → ✈️ FRAPPE AÉRIENNE !`, 4200, ava); dire('frappe', true, 3000); flashBlanc(.6); }
+  if (dia >= 100){ frappeAerienne(nom); popup('mega', nom, `🎁 ${esc(cadeau)} → ✈️ FRAPPE AÉRIENNE !`, 4200, ava, '', true); dire('frappe', true, 3000); flashBlanc(.6); }
   else if (dia >= 10){ const d = Math.min(30, 10 + dia/5); tourelle = { nom, fin: performance.now() + d*1000, cd:0 };
     tourEtiq.material.map?.dispose(); tourEtiq.material.map = texTexte('🔫 '+[...nom].slice(0,14).join(''), 'rgba(255,184,0,.95)', '#2a1600'); tourEtiq.material.needsUpdate = true;
     popup('cad', nom, `🎁 ${esc(cadeau)} → 🔫 MITRAILLEUSE sur le toit ${Math.round(d)} s`, 3200, ava); dire('mitrail', false, 3000); sonCadeau(); }
@@ -542,7 +543,7 @@ function onCadeau(nom, cadeau, dia, ava){
 function gagnePts(n){ G.maisonPts += n; while (G.niveau < MAISONS.length-1 && G.maisonPts >= MAISONS[G.niveau+1].pts){ G.niveau++; monteNiveau(); } }
 function monteNiveau(){ G.pv = M().pv; majMatMaison(); majPlanches(); sonNiveau(); flashBlanc(.6); dire('niveau', true);
   particules(120, 0, 4, 0, [M().c, 0xffffff, 0xffd84a], 7, 6);
-  popup('mega', `🏠 MAISON EN ${M().nom} !`, `barricade réparée et plus solide : ${M().pv} PV${M().nom === 'LASER' ? ' + elle grille les zombies ⚡' : ''}`, 4200); }
+  popup('mega', `🏠 MAISON EN ${M().nom} !`, `barricade réparée et plus solide : ${M().pv} PV${M().nom === 'LASER' ? ' + elle grille les zombies ⚡' : ''}`, 4200, '', 'maison', true); }
 
 // ---------- armes ----------
 function zoneDense(){ let best = null, bn = -1; for (const z of zombies){ let n = 0; for (const o of zombies) if ((o.x-z.x)**2 + (o.z-z.z)**2 < 12) n++; if (n > bn){ bn = n; best = z; } } return best; }
@@ -562,14 +563,14 @@ function frappeAerienne(nom){ avion = { t:0, nom, x: rnd(-4,4) }; avionG.visible
 let prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
 function lanceBoss(){ boss = { x: Math.random() < .5 ? -12.5 : 12.5, z: rnd(-2, 1.5), pv: BOSS_PV*(1 + .5*G.bossVaincus), v:.6, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
   bossG.visible = bossEtiq.visible = true; sonRugit(); flashBlanc(.6, '#ff0030'); dire('boss', true); secousse = 1.2;
-  popup('alerte', '🌕 LUNE DE SANG !', `le BOSS arrive : ${BOSS_DUREE} s pour le tuer ❤️💬🎁 sinon il casse TOUT`, 4500); majHud(); }
+  popup('alerte', '🌕 LUNE DE SANG !', `le BOSS arrive : ${BOSS_DUREE} s pour le tuer ❤️💬🎁 sinon il casse TOUT`, 4500, '', 'boss', true); majHud(); }
 function bossDegat(n){ if (!boss || n <= 0) return; boss.pv -= n; if (boss.pv <= 0) finBoss(true); }
 function finBoss(ok){ if (!boss) return; const b = boss; boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
   if (ok){ G.bossVaincus++; explosionVisuelle(b.x, b.z, 6); sonBoum(); particules(200, b.x, 3, b.z, [0x7bab5a,0xffd84a,0xff2d6f,0xffffff], 9, 7); flashBlanc(.9);
-    gagnePts(10); dire('bossok', true); anim.joie = 3; popup('mega', '👹 LE BOSS EST TOMBÉ !', 'vous êtes incroyables 🙏 → 🏠 +10 pour la maison', 4500); }
+    gagnePts(10); dire('bossok', true); anim.joie = 3; popup('mega', '👹 LE BOSS EST TOMBÉ !', 'vous êtes incroyables 🙏 → 🏠 +10 pour la maison', 4500, '', 'boss', true); }
   else { G.pv = 0; majPlanches(); sonRugit(); secousse = 2; flashBlanc(.8, '#ff0030');
     const a = actifs().sort(() => Math.random()-.5).slice(0, 3); a.forEach(s => mord(s, b.x*.2, b.z*.2));
-    dire('bossko', true); popup('alerte', '👹 LE BOSS A TOUT CASSÉ', 'barricade détruite, 3 survivants mordus… commentez pour réparer 💬', 4500); }
+    dire('bossko', true); popup('alerte', '👹 LE BOSS A TOUT CASSÉ', 'barricade détruite, 3 survivants mordus… commentez pour réparer 💬', 4500, '', 'boss', true); }
   majHud(); }
 
 // ---------- morsures, défaite, aube ----------
@@ -578,14 +579,14 @@ function mord(s, x, z){ if (s.etat !== 'actif') return; s.etat = 'mordu'; rendEt
   popup('alerte', s.nom, '🧟 a été mordu… tuez-le pour le soigner !', 2400); dire('mordu', false, 6000); renfortDepuisReserve(); }
 let barrCasseeDite = false;
 function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:z&&z.x,z:z&&z.z,pv:G.pv,act:actifs().length,boss:!!boss})); sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
-  popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500);
+  popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500, '', 'attrape', true);
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 40); majPlanches(); demarreNuit(G.nuit, 4000); }
 function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.aSpawn = 10 + 6*n; G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
-  popup('mega', `☀️ NUIT ${G.nuit} SURVÉCUE !`, `barricade +25 % · la nuit ${G.nuit+1} sera plus dure 😱`, 4200); majHud(); sauve(); }
+  popup('mega', `☀️ NUIT ${G.nuit} SURVÉCUE !`, `barricade +25 % · la nuit ${G.nuit+1} sera plus dure 😱`, 4200, '', 'aube', true); majHud(); sauve(); }
 
 // ---------- connexion TikFinity ----------
 const etat = $('etat');
@@ -702,7 +703,7 @@ function boucle(now){
     // mines
     for (let m=mines.length-1;m>=0;m--){ const mi = mines[m]; if ((mi.x-z.x)**2 + (mi.z-z.z)**2 < 1){ mines.splice(m,1); majMines(); explose(mi.x, mi.z, 3.2, 10, G.survivants.find(s => s.nom === mi.nom)); break; } }
   }
-  if (barrOK && G.pv <= 0 && !barrCasseeDite){ barrCasseeDite = true; dire('cassee', true); flashBlanc(.5, '#ff0030'); popup('alerte', '🧱 LA BARRICADE EST TOMBÉE', 'ils rentrent ! 💬 commentez pour la réparer', 3000); }
+  if (barrOK && G.pv <= 0 && !barrCasseeDite){ barrCasseeDite = true; dire('cassee', true); flashBlanc(.5, '#ff0030'); popup('alerte', '🧱 LA BARRICADE EST TOMBÉE', 'ils rentrent ! 💬 commentez pour la réparer', 3000, '', 'cassee', true); }
   if (G.pv > M().pv*.3) barrCasseeDite = false;
   if (G.pv/M().pv < .3 && G.phase === 'nuit' && zombies.length) dire('danger', false, 14000);
   if (G.pv/M().pv < .3 && Math.floor(t/1.1) !== Math.floor((t-dt)/1.1) && zombies.length) sonCoeur();
