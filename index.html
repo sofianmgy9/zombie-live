@@ -823,9 +823,8 @@ function ecoutePanneau(){ if (!CLE_PANNEAU) return; let ws; try { ws = new WebSo
 // secours si le websocket est bloqué (navigateur de Live Studio, pare-feu…) : on interroge toutes les 5 s
 async function pollPanneau(){ if (!wsPanneauOk){ try { const r = await fetch(`${NTFY}/json?poll=1&since=${dernierPoll}`); if (r.ok){ panneauConnecte();
       for (const l of (await r.text()).split('\n')){ if (!l.trim()) continue; try { const m = JSON.parse(l); if (m.event === 'message'){ dernierPoll = Math.max(dernierPoll, m.time); commande(m.message); } } catch(_){} } } } catch(e){} }
-  setTimeout(pollPanneau, 5000); }
+  setTimeout(pollPanneau, 12000); }
 if (CLE_PANNEAU){ ecoutePanneau(); setTimeout(pollPanneau, 6000);
-  setInterval(() => { if (panneauAnnonce === 1) postePanneau('jeu|' + Math.random().toString(36).slice(2, 8)); }, 45000);
   setTimeout(() => { if (!panneauAnnonce){ panneauAnnonce = 2; popup('alerte', '📱 TÉLÉCOMMANDE NON CONNECTÉE', 'pas d\'accès à ntfy.sh · tape les commandes dans le chat (!boss)', 6000, '', 'tel', true); } }, 15000); }
 try { const bc = new BroadcastChannel('zombie-live'); bc.onmessage = e => commande(e.data); } catch(e){}
 let nbRecus = 0;
