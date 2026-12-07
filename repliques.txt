@@ -29,3 +29,15 @@ z28|relance|Envoie un cadeau, et je te donne une arme.
 z29|relance|Tape sur l'écran. Chaque like, c'est des balles.
 z30|relance|Qui va survivre à cette nuit ?
 z31|debut|Ils arrivent. Fermez les portes.
+32|coureur|Attention, des coureurs ! Ils sont rapides.
+33|gros|Un gros arrive. Il va falloir beaucoup de balles.
+34|cracheur|Des cracheurs ! Ils attaquent la barricade de loin.
+35|record|Nouveau record ! On n'est jamais allés aussi loin.
+36|kills50|Cinquante zombies à terre. Continuez comme ça !
+37|kills100|Cent zombies ! Vous êtes une armée.
+38|bossproche|Le boss approche... Préparez-vous.
+39|bilan|Belle nuit, l'équipe. Reposez-vous, ça va recommencer.
+40|couronne|Le meilleur tueur a la couronne. Qui va la lui prendre ?
+41|horde|Plus vous êtes nombreux, plus ils sont nombreux.
+42|megacadeau|Quel cadeau ! Merci, t'es une légende.
+43|debout|Debout tout le monde ! Ils sont trop nombreux !

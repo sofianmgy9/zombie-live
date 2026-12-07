@@ -72,6 +72,13 @@ canvas{display:block}
 .pop.alerte{background:rgba(160,0,25,.95);border:9px solid #fff}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
 #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 40%,rgba(255,0,40,.8) 100%)}
+#record{color:var(--or)}
+#ecran{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5;background:radial-gradient(ellipse at center,rgba(255,200,0,.35),rgba(0,0,0,.75) 70%)}
+#ecran.on{display:flex;animation:boum .6s cubic-bezier(.2,1.6,.4,1)}
+#eAva{width:300px;height:300px;border-radius:50%;border:14px solid #fff;object-fit:cover;box-shadow:0 0 120px #ffd84a;background:#123}
+#eNom{font-size:120px;font-weight:900;margin-top:30px;max-width:1040px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 8px 0 #000,0 0 40px #ff8a00}
+#eTxt{font-size:64px;font-weight:900;color:var(--or);text-shadow:0 6px 0 #000}
+#eSous{font-size:48px;font-weight:900;margin-top:14px;padding:14px 40px;border-radius:40px;background:#e0002a;border:8px solid #fff;animation:clign .3s infinite alternate}
 #etat{position:fixed;left:50%;top:46%;transform:translateX(-50%);font:bold 22px Montserrat,sans-serif;padding:10px 18px;border-radius:14px;background:rgba(0,0,0,.8);border:3px solid #fff;display:none;z-index:9}
 </style>
 </head>
@@ -84,7 +91,7 @@ canvas{display:block}
     <div class="piste"><i id="bPv"></i><span id="lPv">BARRICADE</span></div>
   </div>
   <div id="cartes">
-    <div class="carte ombre" id="cMaison"><h3>🏠 MAISON EN <span id="matMaison">BOIS</span> <b id="nMaison">0 / 10</b></h3><div class="barre" id="bMaison"><i></i></div><div class="petit" id="niv">prochain niveau : TÔLE</div></div>
+    <div class="carte ombre" id="cMaison"><h3>🏠 MAISON EN <span id="matMaison">BOIS</span> <b id="nMaison">0 / 10</b></h3><div class="barre" id="bMaison"><i></i></div><div class="petit" id="niv">prochain niveau : TÔLE</div><div class="petit" id="record">🏆 record : —</div></div>
     <div class="carte ombre" id="cTop"><h3>🏆 TOP SURVIVANTS</h3><ul id="top"><li>sois le 1er 🎁</li></ul></div>
   </div>
   <div id="munitions"><div class="lab ombre">🔫 MUNITIONS <span id="nMun">0</span> · ❤️ 1 like = 2 balles</div><div class="barre" id="bMun"><i></i></div></div>
@@ -97,6 +104,7 @@ canvas{display:block}
   </div>
   <div id="danger"><div class="ombre" id="lDanger">⚠️ COMMENTEZ ! LA BARRICADE LÂCHE</div></div>
   <div id="pop"></div>
+  <div id="ecran"><img id="eAva" referrerpolicy="no-referrer"><div id="eNom"></div><div id="eTxt"></div><div id="eSous"></div></div>
 </div>
 <div id="etat">TikFinity : …</div>
 
@@ -122,9 +130,9 @@ addEventListener('resize', echelle); echelle();
 const B = 6.3;                 // demi-côté de la barricade (carré)
 const RS = 5.0;                // demi-côté du carré où se tiennent les survivants
 const HM = 2.8;                // demi-côté de la maison
-const MAX_ACTIFS = 20, MAX_Z = 90;
+const MAX_ACTIFS = 20, MAX_Z = 120;
 const MAISONS = [
-  { nom:'BOIS',  c:0x8a5a2b, pv:60,  rep:3, pts:0 },
+  { nom:'BOIS',  c:0x8a5a2b, pv:80,  rep:3, pts:0 },
   { nom:'TÔLE',  c:0x8c9aa8, pv:90,  rep:4, pts:15 },
   { nom:'BÉTON', c:0xb8b4aa, pv:130, rep:5, pts:40 },
   { nom:'ACIER', c:0x4f5d6e, pv:180, rep:6, pts:80 },
@@ -135,9 +143,20 @@ const G = {
   nuit:1, phase:'nuit', aubeFin:0, aSpawn:0, spawnT:0,
   pv:MAISONS[0].pv, munitions:60, maisonPts:0, niveau:0,
   survivants:[],            // { nom, id, ava, kills, etat:'actif'|'reserve'|'mordu', i (slot) }
-  pts:{}, abos:0, bossVaincus:0,
+  pts:{}, abos:0, bossVaincus:0, kills:0, killsNuit:0,
 };
 const M = () => MAISONS[G.niveau];
+// ---------- spectateurs → taille de la horde ----------
+let spect = +(P.get('spect') || 0), spectT = spect ? 1e15 : 0, hordeMul = 1, hordeAnnonce = 0;
+const vusRecents = new Map();
+function vu(id){ if (id) vusRecents.set(id, performance.now()); }
+function nbSpect(){ const now = performance.now(); if (spect && now - spectT < 180000) return spect;
+  let n = 0; for (const [k,t] of vusRecents){ if (now - t < 180000) n++; else vusRecents.delete(k); } return Math.max(DEMO ? 20 : 4, n*3); }   // sans le chiffre TikTok : estimation d'après les gens actifs
+function facteurHorde(){ const f = P.get('horde'); if (f) return +f * hordeMul; return Math.max(.6, Math.min(3, .5 + nbSpect()/25)) * hordeMul; }
+// ---------- record (gardé d'un live à l'autre) ----------
+const CLE_REC = 'zombie-live-record';
+let REC = { nuit:0, kills:0 }; try { REC = { ...REC, ...JSON.parse(localStorage.getItem(CLE_REC) || '{}') }; } catch(e){}
+function sauveRec(){ if (DEMO) return; try { localStorage.setItem(CLE_REC, JSON.stringify(REC)); } catch(e){} }
 
 // ---------- rendu (léger : pas d'ombres, pas de post-traitement) ----------
 const rendu = new THREE.WebGLRenderer({ antialias: !LITE, powerPreference:'high-performance' });
@@ -256,8 +275,14 @@ const zCorps = new THREE.InstancedMesh(geoZCorps, matVC, MAX_Z+1), zHaut = new T
 zCorps.count = zHaut.count = 0; zCorps.frustumCulled = zHaut.frustumCulled = false; scene.add(zCorps, zHaut);
 // halo rouge sous chaque zombie : on les repère tout de suite sur l'herbe sombre
 const lueurZ = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ map:texRond, color:0xff2a2a, transparent:true, opacity:.75, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }), MAX_Z+1);
-lueurZ.count = 0; lueurZ.frustumCulled = false; lueurZ.renderOrder = 1; scene.add(lueurZ);
+lueurZ.count = 0; lueurZ.frustumCulled = false; for (let i=0;i<=MAX_Z;i++) lueurZ.setColorAt(i, new THREE.Color(0xff2a2a)); lueurZ.renderOrder = 1; scene.add(lueurZ);
 const _o2 = new THREE.Object3D();
+const TYPES_Z = {
+  coureur:  { v:1.9, pv:.6,  taille:1.45, coul:0xc0262a, lueur:0xff8a00, coup:1, voix:'coureur',  titre:'🏃 DES COUREURS !', txt:'ils foncent, tirez vite ❤️' },
+  gros:     { v:.5,  pv:5,   taille:2.5,  coul:0x3b3550, lueur:0xb040ff, coup:3, voix:'gros',     titre:'🦍 UN GROS !', txt:'il faut beaucoup de balles ❤️❤️❤️' },
+  cracheur: { v:.9,  pv:1.5, taille:1.6,  coul:0x1f6b2a, lueur:0x40ff40, coup:2, voix:'cracheur', titre:'🤮 DES CRACHEURS !', txt:'ils abîment la barricade de loin 💬' },
+};
+const vuTypes = new Set(), crachats = [];
 const COUL_Z = [0x5a4a3a,0x4a5a6a,0x6a3a3a,0x55603a,0x44444c];
 
 // étiquettes de pseudo (sprites réutilisés)
@@ -301,6 +326,10 @@ for (let i=0;i<MAXP;i++) instP.setColorAt(i, BLANC); scene.add(instP);
 function particules(n, x, y, z, couleurs, vit=6, haut=3){ n = Math.min(n, MAXP - parts.length);
   for (let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, b = Math.random()*Math.PI*.5;
     parts.push({ x, y, z, rx:0, ry:0, c:new THREE.Color(couleurs[i%couleurs.length]), vx:Math.cos(a)*Math.cos(b)*vit, vy:Math.sin(b)*vit+haut, vz:Math.sin(a)*Math.cos(b)*vit, vie:1.2+Math.random()*.8 }); } }
+const NPLUIE = 260, pluiePos = new Float32Array(NPLUIE*6), pluie = [];
+const pluieGeo = new THREE.BufferGeometry(); pluieGeo.setAttribute('position', new THREE.BufferAttribute(pluiePos, 3));
+const pluieL = new THREE.LineSegments(pluieGeo, new THREE.LineBasicMaterial({ color:0xff1030, transparent:true, opacity:.75, fog:false })); pluieL.frustumCulled = false; pluieL.visible = false; scene.add(pluieL);
+for (let i=0;i<NPLUIE;i++) pluie.push({ x:rnd(-22,22), y:rnd(0,30), z:rnd(-26,20), v:rnd(26,36) });
 const boums = [];
 function explosionVisuelle(x, z, r=3.5){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0xffa040, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }));
   s.position.set(x, 1, z); s.scale.setScalar(.5); scene.add(s); boums.push({ s, t:0, r });
@@ -356,8 +385,9 @@ const sonCoeur = () => { if (!pret()) return; const t = AC.currentTime; osc(t, '
 
 // ---------- voix d'Abdel (31 répliques, voix « Hugo ») ----------
 const VOIX = { abo:[1,2,3], cad:[4,5], mitrail:[6], frappe:[7], munitions:[8,9], danger:[10,11], cassee:[12], mordu:[13,14], attrape:[15], niveau:[16],
-  aube:[17,18], boss:[19,20], bossok:[21], bossko:[22], mine:[23], planche:[24], relance:[25,26,27,28,29,30], debut:[31] };
-const NVOIX = 31, vBuf = {}, vFile = []; let vParle = false, vDernier = {}, vDerniereFois = 0, vChargee = false, vErr = '';
+  aube:[17,18], boss:[19,20], bossok:[21], bossko:[22], mine:[23], planche:[24], relance:[25,26,27,28,29,30], debut:[31],
+  coureur:[32], gros:[33], cracheur:[34], record:[35], kills50:[36], kills100:[37], bossproche:[38], bilan:[39], couronne:[40], horde:[41], megacadeau:[42], debout:[43] };
+const NVOIX = 43, vBuf = {}, vFile = []; let vParle = false, vDernier = {}, vDerniereFois = 0, vChargee = false, vErr = '';
 function chargeVoix(){ if (vChargee || !AC) return; vChargee = true;
   for (let i=1;i<=NVOIX;i++) fetch(`voix/z${String(i).padStart(2,'0')}.mp3`).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{ vBuf[i]=buf; }).catch(e=>{ vErr = 'voix : '+(e&&e.name||e); }); }
 function joueVoix(id){
@@ -455,10 +485,10 @@ function ecrit(id, v, prop='textContent'){ const k = id+prop; if (_hc[k] === v) 
 function largeur(id, pc){ const k = id+'w', v = Math.max(0, Math.min(100, pc)).toFixed(1)+'%'; if (_hc[k] === v) return; _hc[k] = v; (id.startsWith('b') && $(id).firstElementChild ? $(id).firstElementChild : $(id)).style.width = v; }
 function dessineHud(){
   const pc = G.pv / M().pv * 100, nz = zombies.length + (boss ? 1 : 0);
-  ecrit('lNuit', G.phase === 'aube' ? `☀️ AUBE · nuit ${G.nuit+1} dans ${Math.max(0, Math.ceil((G.aubeFin - performance.now())/1000))} s` : `🌙 NUIT ${G.nuit} · 🧟 ${nz} zombie${nz>1?'s':''}`);
+  ecrit('lNuit', G.phase === 'aube' ? `☀️ AUBE · nuit ${G.nuit+1} dans ${Math.max(0, Math.ceil((G.aubeFin - performance.now())/1000))} s` : `🌙 NUIT ${G.nuit} · 🧟 ${nz} · 👥 ${nbSpect()} en live`);
   ecrit('nPv', `🧱 ${Math.round(pc)}%`); largeur('bPv', pc); ecrit('lPv', `BARRICADE EN ${M().nom} · ${Math.ceil(G.pv)} / ${M().pv}`);
   ecrit('menace', pc < 30 ? 'ombre danger' : 'ombre', 'className');
-  ecrit('matMaison', M().nom);
+  ecrit('matMaison', M().nom); ecrit('record', `🏆 record : nuit ${Math.max(REC.nuit, G.nuit-1) || '—'} · 💀 ${G.kills} tués ce live`);
   if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `${G.maisonPts} / ${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `prochain niveau : ${MAISONS[G.niveau+1].nom} · abos + cadeaux`); }
   else { ecrit('nMaison', 'MAX'); largeur('bMaison', 100); ecrit('niv', 'maison au niveau MAX ⚡'); }
   ecrit('nMun', String(G.munitions)); ecrit('nMun2', String(G.munitions)); largeur('bMun', G.munitions/300*100);
@@ -515,17 +545,32 @@ function lieuApparition(){
     return { ...p, sort }; }
   const a = Math.random()*Math.PI*2; return { x:Math.cos(a)*18, z:Math.sin(a)*18, sort:true }; }
 function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
-  const L = opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (2 + Math.floor(G.nuit/2));
-  const z = { x: L.x, z: L.z, sortie: L.sort ? 1.2 : 0, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0 };
+  const L = opt.pres ? { x: opt.pres.x + rnd(-2.2, 2.2), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (3 + Math.floor(G.nuit/2) + Math.floor(actifs().length/7));
+  const z = { x: L.x, z: L.z, sortie: L.sort ? 1.2 : 0, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0, type:'normal', taille:1.55, lueur:0xff2a2a, coup:1 };
+  if (!opt.mordu){ const r = Math.random(), type = opt.type || (G.nuit >= 5 && r < .1 ? 'cracheur' : G.nuit >= 4 && r < .2 ? 'gros' : G.nuit >= 3 && r < .42 ? 'coureur' : 'normal');
+    const T = TYPES_Z[type]; if (T){ z.type = type; z.v *= T.v; z.pv = z.pvMax = Math.max(1, Math.round(pvMax*T.pv)); z.taille = T.taille; z.coul = T.coul; z.lueur = T.lueur; z.coup = T.coup;
+      if (T.voix && G.phase === 'nuit'){ dire(T.voix, false, 90000); if (!vuTypes.has(type+G.nuit)){ vuTypes.add(type+G.nuit); popup('alerte', T.titre, T.txt, 2600, '', 'type-'+type); } } } }
   if (z.mordu){ z.etiq = etiquette(); texteEtiquette(z.etiq, '🧟 '+z.mordu.nom, 'rgba(110,40,160,.92)'); }
   if (z.sortie){ particules(10, z.x, .2, z.z, [0x4a3826, 0x2b2016, 0x6a5440], 2.5, 3); if (Math.random() < .5) sonGrogne(); }
   zombies.push(z); return z; }
 function tueZombie(z, par, silence){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
   particules(14, z.x, 1, z.z, [0x7bab5a, 0x3a3d33, 0x999999], 4, 3);
   if (z.etiq) rendEtiquette(z.etiq);
-  if (par){ par.kills = (par.kills||0) + 1; points(par.nom, PTS.kill); }
+  G.kills++; G.killsNuit++; if (G.kills % 50 === 0) palierKills(G.kills);
+  if (par){ par.kills = (par.kills||0) + 1; par.killsNuit = (par.killsNuit||0) + 1; points(par.nom, PTS.kill); }
   if (z.mordu && !silence){ const s = z.mordu; s.etat = 'reserve'; popup('info', s.nom, '💉 soigné ! il redevient humain', 2000); renfortDepuisReserve(); }
 }
+function palierKills(n){ dire(n % 100 === 0 ? 'kills100' : 'kills50', false, 20000); popup('info', `💀 ${n} ZOMBIES TUÉS !`, 'continuez comme ça 🔥', 2200, '', 'kills');
+  if (n > REC.kills){ REC.kills = n; sauveRec(); } }
+// la couronne 👑 va au survivant qui a tué le plus de zombies
+let roi = null, roiT = 0;
+function majCouronne(){ let best = null; for (const s of actifs()) if ((s.kills||0) >= 3 && (!best || s.kills > best.kills)) best = s;
+  if (best !== roi){ const ancien = roi; roi = best; if (ancien?.etiq) texteEtiquette(ancien.etiq, ancien.nom, 'rgba(255,45,111,.92)');
+    if (roi){ const now = performance.now(); if (now - roiT > 45000){ roiT = now; popup('info', '👑 ' + roi.nom, `prend la couronne : ${roi.kills} zombies tués`, 2200, roi.ava || '', 'roi'); dire('couronne', false, 120000); } } }
+  if (roi?.etiq) texteEtiquette(roi.etiq, '👑 ' + roi.nom, 'rgba(255,184,0,.97)'); }
+setInterval(majCouronne, 1000);
+setInterval(() => { const f = facteurHorde(); if (f - hordeAnnonce >= .5 && hordeAnnonce){ popup('alerte', `👀 ${nbSpect()} DANS LE LIVE`, `la horde grossit : ×${f.toFixed(1)} zombies 😱`, 2600, '', 'horde'); dire('horde', false, 180000); }
+  if (f - hordeAnnonce >= .5 || hordeAnnonce - f >= .5 || !hordeAnnonce) hordeAnnonce = f; majHud(); }, 15000);
 const distBarr = (x, z) => Math.max(Math.abs(x), Math.abs(z)) - B;
 
 // ---------- règles : actions des spectateurs ----------
@@ -550,7 +595,7 @@ function onPartage(nom, id){ const now = performance.now(); if (now - (dernierPa
   popup('info', nom, '🔁 partage → 💣 mine posée devant la barricade', 2000); dire('mine', false, 8000); majHud(); }
 function onCadeau(nom, cadeau, dia, ava){
   pulseRegle('rCad'); points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
-  if (dia >= 100){ frappeAerienne(nom); popup('mega', nom, `🎁 ${esc(cadeau)} → ✈️ FRAPPE AÉRIENNE !`, 4200, ava, '', true); dire('frappe', true, 3000); flashBlanc(.6); }
+  if (dia >= 100){ grandEcran(nom, ava, `🎁 ${cadeau}`, '✈️ FRAPPE AÉRIENNE !'); setTimeout(() => frappeAerienne(nom), 1400); dire(dia >= 500 ? 'megacadeau' : 'frappe', true, 3000); if (dia >= 500) setTimeout(() => dire('frappe'), 200); flashBlanc(.6); }
   else if (dia >= 10){ const d = Math.min(30, 10 + dia/5); tourelle = { nom, fin: performance.now() + d*1000, cd:0 };
     tourEtiq.material.map?.dispose(); tourEtiq.material.map = texTexte('🔫 '+[...nom].slice(0,14).join(''), 'rgba(255,184,0,.95)', '#2a1600'); tourEtiq.material.needsUpdate = true;
     popup('cad', nom, `🎁 ${esc(cadeau)} → 🔫 MITRAILLEUSE sur le toit ${Math.round(d)} s`, 3200, ava); dire('mitrail', false, 3000); sonCadeau(); }
@@ -558,6 +603,11 @@ function onCadeau(nom, cadeau, dia, ava){
     popup('cad', nom, `🎁 ${esc(cadeau)} → 💣 ${n > 1 ? n+' GRENADES' : 'GRENADE'} !`, 2400, ava); dire('cad', false, 4000); sonCadeau(); }
   majHud(); sauve();
 }
+let ralenti = 0, zoomCam = 0;
+function grandEcran(nom, ava, txt, sous, duree=3400){ const e = $('ecran'); $('eNom').textContent = nom; $('eTxt').textContent = txt; $('eSous').textContent = sous;
+  const im = $('eAva'); if (ava){ im.src = ava; im.style.display = ''; im.onerror = () => { im.style.display = 'none'; }; } else im.style.display = 'none';
+  e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(grandEcran.t); grandEcran.t = setTimeout(() => e.classList.remove('on'), duree);
+  sonCadeau(); setTimeout(sonCadeau, 250); particules(150, 0, 6, 0, [0xffd84a, 0xffffff, 0xff2d6f, 0x2ad4ff], 9, 8); }
 function gagnePts(n){ G.maisonPts += n; while (G.niveau < MAISONS.length-1 && G.maisonPts >= MAISONS[G.niveau+1].pts){ G.niveau++; monteNiveau(); } }
 function monteNiveau(){ G.pv = M().pv; majMatMaison(); majPlanches(); sonNiveau(); flashBlanc(.6); dire('niveau', true);
   particules(120, 0, 4, 0, [M().c, 0xffffff, 0xffd84a], 7, 6);
@@ -575,15 +625,15 @@ let avion = null;
 const avionG = new THREE.Group(); { const m = new THREE.MeshLambertMaterial({ color:0x3b4a3a }); const f = new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,6), m); avionG.add(f);
   const a = new THREE.Mesh(new THREE.BoxGeometry(9,.2,1.6), m); a.position.z = .4; avionG.add(a); const q = new THREE.Mesh(new THREE.BoxGeometry(3,.2,1), m); q.position.z = -2.6; avionG.add(q); }
 avionG.visible = false; scene.add(avionG);
-function frappeAerienne(nom){ avion = { t:0, nom, x: rnd(-4,4) }; avionG.visible = true; sonAvion(); }
+function frappeAerienne(nom){ avion = { t:0, nom, x: rnd(-4,4) }; avionG.visible = true; avionG.scale.setScalar(1.7); sonAvion(); ralenti = 2.2; zoomCam = 1; }
 
 // ---------- boss « Lune de sang » ----------
-let prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
-function lanceBoss(){ boss = { x: Math.random() < .5 ? -12.5 : 12.5, z: rnd(-2, 1.5), pv: BOSS_PV*(1 + .5*G.bossVaincus), v:.6, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
+let prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000, bossPrevenu = false;
+function lanceBoss(){ bossPrevenu = true; boss = { x: Math.random() < .5 ? -12.5 : 12.5, z: rnd(-2, 1.5), pv: Math.round(BOSS_PV*(1 + .5*G.bossVaincus)*Math.max(.6, Math.min(3, facteurHorde()))), v:.6, ph:0, fin: performance.now() + BOSS_DUREE*1000 }; boss.pvMax = boss.pv;
   bossG.visible = bossEtiq.visible = true; sonRugit(); flashBlanc(.6, '#ff0030'); dire('boss', true); secousse = 1.2;
   popup('alerte', '🌕 LUNE DE SANG !', `le BOSS arrive : ${BOSS_DUREE} s pour le tuer ❤️💬🎁 sinon il casse TOUT`, 4500, '', 'boss', true); majHud(); }
-function bossDegat(n){ if (!boss || n <= 0) return; boss.pv -= n; if (boss.pv <= 0) finBoss(true); }
-function finBoss(ok){ if (!boss) return; const b = boss; boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
+function bossDegat(n){ if (!boss || n <= 0) return; boss.pv -= n; if (n >= 20){ secousse = Math.max(secousse, .5); particules(Math.min(30, n/5|0), boss.x, 4, boss.z, [0x7bab5a, 0xff2030], 5, 4); } if (boss.pv <= 0) finBoss(true); }
+function finBoss(ok){ if (!boss) return; const b = boss; boss = null; bossPrevenu = false; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
   if (ok){ G.bossVaincus++; explosionVisuelle(b.x, b.z, 6); sonBoum(); particules(200, b.x, 3, b.z, [0x7bab5a,0xffd84a,0xff2d6f,0xffffff], 9, 7); flashBlanc(.9);
     gagnePts(10); dire('bossok', true); anim.joie = 3; popup('mega', '👹 LE BOSS EST TOMBÉ !', 'vous êtes incroyables 🙏 → 🏠 +10 pour la maison', 4500, '', 'boss', true); }
   else { G.pv = 0; majPlanches(); sonRugit(); secousse = 2; flashBlanc(.8, '#ff0030');
@@ -601,10 +651,14 @@ function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 40); majPlanches(); demarreNuit(G.nuit, 4000); }
-function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.aSpawn = 10 + 6*n; G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((10 + 12*n) * facteurHorde() * Math.min(3, .8 + actifs().length/8)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
-  popup('mega', `☀️ NUIT ${G.nuit} SURVÉCUE !`, `barricade +25 % · la nuit ${G.nuit+1} sera plus dure 😱`, 4200, '', 'aube', true); majHud(); sauve(); }
+  let mvp = null; for (const s of G.survivants) if ((s.killsNuit||0) > 0 && (!mvp || s.killsNuit > mvp.killsNuit)) mvp = s;
+  popup('mega', `☀️ NUIT ${G.nuit} SURVÉCUE !`, `💀 ${G.killsNuit} zombies tués${mvp ? ` · ⭐ ${esc(mvp.nom)} (${mvp.killsNuit})` : ''}<br>la nuit ${G.nuit+1} sera plus dure 😱`, 5000, mvp?.ava || '', 'aube', true);
+  if (G.nuit > REC.nuit && G.nuit >= 2){ REC.nuit = G.nuit; sauveRec(); setTimeout(() => { dire('record', true); flashBlanc(.5, '#ffd84a'); popup('mega', `🏆 NOUVEAU RECORD : NUIT ${G.nuit} !`, 'jamais on n\'est allés aussi loin 🔥', 3800, '', 'record', true); }, 2500); }
+  else { if (G.nuit > REC.nuit){ REC.nuit = G.nuit; sauveRec(); } setTimeout(() => dire('bilan'), 3500); }
+  majHud(); sauve(); }
 
 // ---------- connexion TikFinity ----------
 const etat = $('etat');
@@ -615,8 +669,13 @@ function nomDe(d){ return d?.nickname || d?.uniqueId || d?.user?.nickname || d?.
 function idDe(d){ return String(d?.uniqueId || d?.userId || d?.user?.uniqueId || d?.user?.userId || nomDe(d)); }
 function avaDe(d){ const u = d?.profilePictureUrl || d?.user?.profilePictureUrl || d?.userDetails?.profilePictureUrls?.[0] || ''; return /^https:\/\//.test(u) ? u : ''; }
 const suivis = new Set();
+const ADMINS = (P.get('admin') || '').toLowerCase().split(',').map(x => x.trim().replace(/^@/, '')).filter(Boolean);
 function traite(ev, d){
   ev = String(ev||'').toLowerCase();
+  if (ev === 'roomuser' || ev === 'viewercount' || ev === 'roomuserseq'){ const v = +(d?.viewerCount ?? d?.viewers ?? d?.count); if (v >= 0){ spect = v; spectT = performance.now(); } return; }
+  if (ev !== 'like') vu(idDe(d));
+  if (ev === 'chat' && ADMINS.length){ const qui = [d?.uniqueId, d?.nickname].map(x => String(x||'').toLowerCase()); const c = String(d?.comment || '').trim().toLowerCase();
+    if (c.startsWith('!') && qui.some(q => ADMINS.includes(q))) return commande(c.slice(1).split(/\s+/)[0]); }
   const social = ev === 'social' ? String(d?.displayType || d?.label || '') : '';
   if (ev === 'follow' || /follow/i.test(social)) { const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d), id); }
   else if (ev === 'share' || /share/i.test(social)) onPartage(nomDe(d), idDe(d));
@@ -641,6 +700,28 @@ function finCombo(c){ const a = c.attente; c.attente = null; if (!a) return; con
   const delta = a.n > c.compte ? a.n - c.compte : (a.n === c.compte && now - c.t < 15000 ? 0 : a.n);
   c.compte = a.n; c.t = now; if (delta <= 0) return;
   const d = a.d; onCadeau(nomDe(d), `${delta>1 ? delta+'× ' : ''}${d?.giftName || 'cadeau'}`, (d?.diamondCount || 1) * delta, avaDe(d)); }
+// ---------- commandes : panneau de contrôle, chat (?admin=tonpseudo) ou clavier ----------
+const cmdVues = new Set();
+function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.split('|'); if (idc){ if (cmdVues.has(idc)) return; cmdVues.add(idc); } c = cmd; console.log('commande', c);
+  if (c === 'boss'){ if (boss) return; if (G.phase !== 'nuit') demarreNuit(G.nuit + 1); lanceBoss(); }
+  else if (c === 'frappe'){ grandEcran('ABDEL', '', '🎁 cadeau du streamer', '✈️ FRAPPE AÉRIENNE !', 2400); setTimeout(() => frappeAerienne('Abdel'), 1000); dire('frappe', true); }
+  else if (c === 'repare'){ G.pv = M().pv; majPlanches(); sonMarteau(); popup('info', '🔨 BARRICADE RÉPARÉE', 'cadeau du streamer 🙏', 2000, '', 'repare', true); }
+  else if (c === 'munitions'){ G.munitions = Math.min(999, G.munitions + 200); sonClic(); popup('info', '🔫 +200 MUNITIONS', 'cadeau du streamer 🙏', 2000, '', 'mun', true); }
+  else if (c === 'grenade'){ for (let i=0;i<3;i++) setTimeout(() => grenade('Abdel'), i*300); }
+  else if (c === 'aube'){ for (const z of [...zombies]) tueZombie(z, null, true); G.aSpawn = 0; if (boss) finBoss(true); }
+  else if (c === 'vague'){ for (let i=0;i<12;i++) creeZombie(); dire('debout', true); }
+  else if (c === 'special'){ creeZombie({ type:'gros' }); creeZombie({ type:'coureur' }); creeZombie({ type:'coureur' }); creeZombie({ type:'cracheur' }); }
+  else if (c === 'plus'){ hordeMul = Math.min(3, hordeMul*1.25); popup('alerte', '😈 HORDE PLUS GROSSE', `×${facteurHorde().toFixed(1)} zombies`, 2000, '', 'horde', true); }
+  else if (c === 'moins'){ hordeMul = Math.max(.3, hordeMul/1.25); popup('info', '😇 HORDE PLUS PETITE', `×${facteurHorde().toFixed(1)} zombies`, 2000, '', 'horde', true); }
+  else if (c === 'reset'){ try { localStorage.removeItem(CLE); } catch(e){} location.reload(); }
+  majHud(); }
+// panneau de contrôle à distance (controle.html) : relais ntfy.sh, activé avec ?cle=…
+const CLE_PANNEAU = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+function ecoutePanneau(){ if (!CLE_PANNEAU) return; let ws; try { ws = new WebSocket(`wss://ntfy.sh/zombielive-${CLE_PANNEAU}/ws`); } catch(e){ return setTimeout(ecoutePanneau, 5000); }
+  ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') commande(m.message); } catch(_){} };
+  ws.onclose = () => setTimeout(ecoutePanneau, 4000); }
+ecoutePanneau();
+try { const bc = new BroadcastChannel('zombie-live'); bc.onmessage = e => commande(e.data); } catch(e){}
 let nbRecus = 0;
 function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
   ws.onopen = () => { etat.textContent = 'TikFinity : connecté ✓'; etat.style.borderColor = '#3dff8a'; };
@@ -664,6 +745,10 @@ addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase();
   if (k==='v') { G.pv = Math.min(G.pv, M().pv*.2); majPlanches(); majHud(); }
   if (k==='z') { for (let i=0;i<15;i++) creeZombie(); }
   if (k==='n') { for (const z of [...zombies]) tueZombie(z); G.aSpawn = 0; }
+  if (k==='f') commande('frappe');
+  if (k==='r') commande('repare');
+  if (k==='j') commande('special');
+  if (k==='e') { spect = (spect || 20) + 25; spectT = performance.now(); majHud(); }
   if (k==='u') gagnePts(MAISONS[Math.min(MAISONS.length-1, G.niveau+1)].pts - G.maisonPts);
 });
 addEventListener('pointerdown', () => audio());
@@ -674,6 +759,7 @@ if (DEMO) {
   setInterval(()=>traite('follow', { nickname: au(PSEUDOS)+Math.floor(Math.random()*99), uniqueId: idTest() }), 9000);
   setInterval(()=>{ const r = Math.random(); traite('gift', r<.6 ? { nickname: au(PSEUDOS), giftName:'Rose', diamondCount:1 } : r<.9 ? { nickname: au(PSEUDOS), giftName:'Donut', diamondCount:30 } : { nickname: au(PSEUDOS), giftName:'Lion', diamondCount:500 }); }, 8000);
   setInterval(()=>traite('social', { nickname: au(PSEUDOS), uniqueId: idTest(), displayType:'share' }), 15000);
+  setInterval(()=>traite('roomUser', { viewerCount: 15 + Math.floor(Math.random()*40) }), 20000);
 }
 
 // ---------- sauvegarde en cas de plantage (6 h) · ?reset pour repartir de zéro ----------
@@ -681,13 +767,13 @@ const CLE = 'zombie-live-v1', PERSIST = !DEMO && !P.has('nosave');
 let sauveT = 0;
 function sauve(){ if (!PERSIST || sauveT) return; sauveT = setTimeout(() => { sauveT = 0; try {
   const pts = Object.fromEntries(Object.entries(G.pts).sort((a,b)=>b[1]-a[1]).slice(0,300));
-  localStorage.setItem(CLE, JSON.stringify({ t:Date.now(), nuit:G.nuit, pv:G.pv, munitions:G.munitions, maisonPts:G.maisonPts, niveau:G.niveau, abos:G.abos, bossVaincus:G.bossVaincus, pts,
+  localStorage.setItem(CLE, JSON.stringify({ t:Date.now(), nuit:G.nuit, pv:G.pv, munitions:G.munitions, maisonPts:G.maisonPts, niveau:G.niveau, abos:G.abos, bossVaincus:G.bossVaincus, kills:G.kills, pts,
     survivants: G.survivants.slice(-200).map(s => ({ nom:s.nom, id:s.id, ava:s.ava, kills:s.kills, etat: s.etat === 'actif' ? 'actif' : 'reserve' })), suivis:[...suivis].slice(-5000) })); } catch(e){} }, 1000); }
 function restaure(){
   if (P.has('reset')) { try { localStorage.removeItem(CLE); } catch(e){} return; }
   if (!PERSIST) return; let d; try { d = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch(e){}
   if (!d || Date.now() - d.t > 6*3600e3) return;
-  Object.assign(G, { nuit:d.nuit||1, munitions:d.munitions??60, maisonPts:d.maisonPts||0, niveau:d.niveau||0, abos:d.abos||0, bossVaincus:d.bossVaincus||0, pts:d.pts||{} });
+  Object.assign(G, { nuit:d.nuit||1, munitions:d.munitions??60, maisonPts:d.maisonPts||0, niveau:d.niveau||0, abos:d.abos||0, bossVaincus:d.bossVaincus||0, kills:d.kills||0, pts:d.pts||{} });
   G.pv = Math.min(M().pv, Math.max(M().pv*.5, d.pv||0));
   (d.suivis||[]).forEach(x => suivis.add(x));
   G.survivants = (d.survivants||[]).map(s => ({ ...s, etat:'reserve' })); renfortDepuisReserve();
@@ -707,13 +793,18 @@ function qualiteAuto(now){ if (P.has('hq')) return; if (!qT){ qT = now + 5000; r
 let t0 = performance.now(), tPrec = t0, dtMoy = 16, prochainEclair = 6, eclairE = 0, grogneT = 0;
 dessineHud();
 function boucle(now){
-  const t = (now - t0)/1000, dtBrut = now - tPrec, dt = Math.min(.05, dtBrut/1000); tPrec = now; dtMoy += (dtBrut - dtMoy)*.05;
+  const t = (now - t0)/1000, dtBrut = now - tPrec, dtVrai = Math.min(.05, dtBrut/1000); ralenti = Math.max(0, ralenti - dtVrai); zoomCam = Math.max(0, zoomCam - dtVrai/3.5);
+  const dt = dtVrai * (ralenti > 0 ? .35 : 1);   // ralenti pendant les gros cadeaux tPrec = now; dtMoy += (dtBrut - dtMoy)*.05;
 
   // --- déroulement de la nuit ---
   if (G.phase === 'nuit'){
-    if (G.aSpawn > 0 && now > G.spawnT){ if (creeZombie()) G.aSpawn--; G.spawnT = now + Math.max(350, 1500 - 90*G.nuit) * rnd(.6,1.4); }
+    if (G.aSpawn > 0 && now > G.spawnT){ const grp = Math.min(G.aSpawn, 1 + Math.floor(rnd(0, 2 + G.nuit/3 + actifs().length/8)), 6); let base = null;
+      for (let k=0;k<grp;k++){ const z = creeZombie(base ? { pres: base } : {}); if (z){ G.aSpawn--; if (!base) base = z; } }   // ils arrivent en groupe
+      G.spawnT = now + grp * Math.max(150, 1000 - 80*G.nuit) / (Math.sqrt(facteurHorde()) * Math.min(3.2, .7 + actifs().length/7)) * rnd(.7,1.3); }
+    if (zombies.length > 35) dire('debout', false, 45000);
     if (G.aSpawn <= 0 && zombies.length === 0 && !boss) aube();
     if (!boss && BOSS_MIN > 0 && now > prochainBoss) lanceBoss();
+    if (!boss && BOSS_MIN > 0 && !bossPrevenu && now > prochainBoss - 20000){ bossPrevenu = true; dire('bossproche', true); popup('alerte', '🌕 LA LUNE ROUGIT…', 'le BOSS arrive dans 20 s : préparez les likes ❤️', 3000, '', 'boss', true); }
   } else if (G.phase === 'aube' && now > G.aubeFin) demarreNuit(G.nuit + 1);
   if (boss && now > boss.fin) finBoss(false);
 
@@ -724,13 +815,17 @@ function boucle(now){
     if (z.sortie > 0){ z.sortie -= dt; z.rot = Math.atan2(-z.x, -z.z); continue; }
     let tx = 0, tz = 0, cible = null;
     const db = distBarr(z.x, z.z);
+    if (z.type === 'cracheur' && barrOK && db < 5 && db > 2.5){ // il reste à distance et crache
+      z.rot = Math.atan2(-z.x, -z.z); z.cd -= dt;
+      if (z.cd <= 0){ z.cd = 2.6; const k = B / Math.max(Math.abs(z.x), Math.abs(z.z)); crachats.push({ x0:z.x, z0:z.z, x1:z.x*k, z1:z.z*k, t:0 }); }
+      continue; }
     if (!barrOK || db < -.3){ // dans la cour : vers le survivant le plus proche, sinon vers la maison
       let bd = 1e9; for (const s of a){ const d = (s.x-z.x)**2 + (s.z-z.z)**2; if (d < bd){ bd = d; cible = s; } }
       if (cible){ tx = cible.x; tz = cible.z; } }
     const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1;
     z.rot = Math.atan2(dx, dz);
     if (barrOK && db <= .45 && db > -.3){ // contre la barricade : ils tapent
-      attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 1; G.pv = Math.max(0, G.pv - 1); majPlanches(); }
+      attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 1.5; G.pv = Math.max(0, G.pv - z.coup); majPlanches(); if (z.type === 'gros'){ secousse = Math.max(secousse, .35); particules(4, z.x*.97, 1, z.z*.97, [M().c], 3, 2); } }
       if (M().nom === 'LASER' && Math.random() < dt*1.2){ z.pv -= 1; traceur(z.x*.95, 1.2, z.z*.95, z.x, 1.2, z.z); if (Math.random()<.3) sonLaser(); if (z.pv <= 0) tueZombie(z); }
     } else if (cible && d < .8){ z.mord = (z.mord||0) + dt; if (z.mord > 1.6){ z.mord = 0; mord(cible, z.x, z.z); } }
     else if (!cible && Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6){ z.mord = (z.mord||0) + dt; anim.peur = 1; if (z.mord > 2.5){ attrape(z); break; } }
@@ -751,20 +846,20 @@ function boucle(now){
   // --- tirs des survivants (consomment des munitions) ---
   const cibles = boss ? [...zombies, boss] : zombies;
   for (const s of a){ s.cd -= dt; s.recul = Math.max(0, (s.recul||0) - dt*6); s.saut = Math.max(0, (s.saut||0) - dt*2);
-    let c = null, bd = 14*14; for (const z of cibles){ const d = (z.x-s.x)**2 + (z.z-s.z)**2; if (d < bd){ bd = d; c = z; } }
+    let c = null, bd = 11*11; for (const z of cibles){ if (z.sortie > .3) continue; const d = (z.x-s.x)**2 + (z.z-s.z)**2; if (d < bd){ bd = d; c = z; } }
     if (c) s.rot = Math.atan2(c.x - s.x, c.z - s.z);
-    if (c && s.cd <= 0 && G.munitions > 0){ s.cd = rnd(.75, 1.05); G.munitions--; s.recul = 1; traceur(s.x, 1.05, s.z, c.x + rnd(-.2,.2), c === boss ? 3 : 1.1, c.z + rnd(-.2,.2)); sonTir(false);
+    if (c && s.cd <= 0 && G.munitions > 0){ s.cd = rnd(1.05, 1.45); G.munitions--; s.recul = 1; traceur(s.x, 1.05, s.z, c.x + rnd(-.2,.2), c === boss ? 3 : 1.1, c.z + rnd(-.2,.2)); sonTir(false);
       if (Math.random() < .85){ if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, s); } } }
     else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = 2; if (Math.random() < .2) sonClic(); } }
   if (G.munitions <= 0 && cibles.length) dire('munitions', false, 25000);
   // Abdel tire au pistolet (sans munitions, lentement)
   anim.tir -= dt;
-  { let c = null, bd = 13*13; for (const z of cibles){ const d = z.x*z.x + z.z*z.z; if (d < bd){ bd = d; c = z; } }
+  { let c = null, bd = 12*12; for (const z of cibles){ if (z.sortie > .3) continue; const d = z.x*z.x + z.z*z.z; if (d < bd){ bd = d; c = z; } }
     if (c){ abdel.rotation.y += (Math.atan2(c.x, c.z) - abdel.rotation.y) * Math.min(1, dt*8);
-      if (anim.tir <= 0){ anim.tir = 1.4; traceur(0, 4.6, 0, c.x, c === boss ? 3 : 1.1, c.z); sonTir(true); if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c); } } } }
+      if (anim.tir <= 0){ anim.tir = 1 + .05*Math.min(10, a.length); traceur(0, 4.6, 0, c.x, c === boss ? 3 : 1.1, c.z); sonTir(true); if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c); } } } }
   // tourelle des cadeaux moyens
   if (tourelle){ tourG.visible = tourEtiq.visible = true; tourEtiq.position.set(1.6, 6.4, 1.6); tourelle.cd -= dt;
-    let c = null, bd = 18*18; for (const z of cibles){ const d = (z.x-1.6)**2 + (z.z-1.6)**2; if (d < bd){ bd = d; c = z; } }
+    let c = null, bd = 18*18; for (const z of cibles){ if (z.sortie > .3) continue; const d = (z.x-1.6)**2 + (z.z-1.6)**2; if (d < bd){ bd = d; c = z; } }
     if (c){ tourG.rotation.y = Math.atan2(c.x - 1.6, c.z - 1.6);
       if (tourelle.cd <= 0){ tourelle.cd = .12; traceur(1.6, 4.1, 1.6, c.x + rnd(-.3,.3), c === boss ? 3 : 1.1, c.z + rnd(-.3,.3)); sonTir(true);
         if (c === boss) bossDegat(2); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, G.survivants.find(s => s.nom === tourelle.nom) || { nom:tourelle.nom }); } } }
@@ -772,8 +867,11 @@ function boucle(now){
   // grenades lancées depuis le toit
   for (let i=grenades.length-1;i>=0;i--){ const gr = grenades[i]; gr.t += dt/.9; if (gr.t >= 1){ grenades.splice(i,1); explose(gr.x1, gr.z1, 3.5, 10, G.survivants.find(s => s.nom === gr.nom) || { nom:gr.nom }); continue; }
     particules(1, gr.x0 + (gr.x1-gr.x0)*gr.t, 4 + Math.sin(gr.t*Math.PI)*6, gr.z0 + (gr.z1-gr.z0)*gr.t, [0xffd84a], .2, 0); }
+  for (let i=crachats.length-1;i>=0;i--){ const c = crachats[i]; c.t += dt/.8;
+    if (c.t >= 1){ crachats.splice(i,1); if (G.pv > 0){ G.pv = Math.max(0, G.pv - 2); majPlanches(); } particules(8, c.x1, 1, c.z1, [0x40ff40, 0x9be26a], 3, 2); continue; }
+    particules(1, c.x0 + (c.x1-c.x0)*c.t, 1.6 + Math.sin(c.t*Math.PI)*2.5, c.z0 + (c.z1-c.z0)*c.t, [0x5aff3a], .3, 0); }
   // frappe aérienne : l'avion passe et tout explose sur son passage
-  if (avion){ avion.t += dt/2.6; const zA = -34 + 68*avion.t; avionG.position.set(avion.x, 12, zA); avionG.rotation.set(0, 0, Math.sin(t*3)*.1);
+  if (avion){ avion.t += dt/2.6; const zA = -34 + 68*avion.t; avionG.position.set(avion.x, 9, zA); avionG.rotation.set(0, 0, Math.sin(t*3)*.1);
     if (!avion.boum && avion.t > .35){ avion.boum = true; let k = 0; for (const z of [...zombies]) setTimeout(() => { if (zombies.includes(z)) explose(z.x, z.z, 2.5, 99, { nom:avion?.nom || '' }); }, (k++ % 12)*90);
       if (boss) bossDegat(boss.pvMax*.3); for (let i=0;i<6;i++) setTimeout(() => explosionVisuelle(rnd(-10,10), rnd(-16,8), 4), i*120); }
     if (avion.t >= 1){ avion = null; avionG.visible = false; } }
@@ -782,11 +880,11 @@ function boucle(now){
   let n = 0;
   for (const z of zombies){ const marche = Math.sin(t*6 + z.ph);
     const so = Math.max(0, z.sortie || 0);
-    _o.position.set(z.x, Math.abs(marche)*.08 - so*2.2, z.z); _o.rotation.set(so*.5, z.rot || 0, marche*.08); _o.scale.setScalar(z.mordu ? 1.7 : 1.55); _o.updateMatrix();
-    { _o2.position.set(z.x, .03, z.z); _o2.updateMatrix(); lueurZ.setMatrixAt(n, _o2.matrix); }
+    _o.position.set(z.x, Math.abs(marche)*.08 - so*2.2, z.z); _o.rotation.set(so*.5, z.rot || 0, marche*.08 * (z.type === 'gros' ? .4 : 1)); _o.scale.setScalar(z.mordu ? 1.7 : z.taille); _o.updateMatrix();
+    { _o2.position.set(z.x, .03, z.z); _o2.scale.setScalar(z.taille/1.55); _o2.updateMatrix(); lueurZ.setMatrixAt(n, _o2.matrix); lueurZ.setColorAt(n, _c.setHex(z.mordu ? 0xb040ff : z.lueur)); }
     zCorps.setMatrixAt(n, _o.matrix); zHaut.setMatrixAt(n, _o.matrix); zHaut.setColorAt(n, _c.setHex(z.coul)); n++;
-    if (z.etiq) z.etiq.sp.position.set(z.x, 3.7 - so*2.2, z.z); }
-  zCorps.count = zHaut.count = lueurZ.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = lueurZ.instanceMatrix.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
+    if (z.etiq) z.etiq.sp.position.set(z.x, 3.7 - so*2.2 + (z.taille-1.55)*1.6, z.z); }
+  zCorps.count = zHaut.count = lueurZ.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = lueurZ.instanceMatrix.needsUpdate = true; if (lueurZ.instanceColor) lueurZ.instanceColor.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
   if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, Math.atan2(-boss.x, -boss.z), Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 8.6, boss.z); }
   // --- dessin des survivants ---
   n = 0;
@@ -814,7 +912,11 @@ function boucle(now){
   scene.background.lerp(cibleCiel, Math.min(1, dt*1.5)); scene.fog.color.copy(scene.background);
   hemi.intensity += ((G.phase === 'aube' ? 2.2 : boss ? 1.1 : 1.5) - hemi.intensity) * Math.min(1, dt*1.5);
   luneSp.material.color.lerp(_c.setHex(boss ? 0xff2030 : 0xdfe8ff), Math.min(1, dt*2));
-  if (t > prochainEclair){ eclairE = 1; prochainEclair = t + rnd(8, 18); }
+  if (t > prochainEclair){ eclairE = 1; prochainEclair = t + (boss ? rnd(2.5, 5) : rnd(8, 18)); eclairL.color.setHex(boss ? 0xff2040 : 0xffffff); if (boss){ flashBlanc(.25, '#ff0030'); secousse = Math.max(secousse, .3); } }
+  pluieL.visible = !!boss;
+  if (boss){ for (let i=0;i<NPLUIE;i++){ const g = pluie[i]; g.y -= g.v*dt; if (g.y < 0){ g.y = rnd(24,32); g.x = rnd(-22,22); g.z = rnd(-26,20); }
+      pluiePos[i*6] = g.x; pluiePos[i*6+1] = g.y; pluiePos[i*6+2] = g.z; pluiePos[i*6+3] = g.x - .25; pluiePos[i*6+4] = g.y + 1.4; pluiePos[i*6+5] = g.z; }
+    pluieGeo.attributes.position.needsUpdate = true; }
   eclairE *= Math.pow(.03, dt); eclairL.intensity = eclairE*3;
   // pression → musique + vignette
   const proches = zombies.filter(z => distBarr(z.x, z.z) < 6).length;
@@ -836,6 +938,7 @@ function boucle(now){
   secousse = Math.max(0, secousse - dt*1.8); const s = secousse*secousse*.4;
   cam.position.set(CAM[0] + (Math.random()-.5)*s, CAM[1] + (Math.random()-.5)*s, CAM[2] + Math.sin(t*.2)*.4);
   cam.lookAt(CAM[3], CAM[4], CAM[5]);
+  { const fz = CAM[6] - 7*Math.sin(Math.min(1, zoomCam)*Math.PI); if (Math.abs(cam.fov - fz) > .01){ cam.fov = fz; cam.updateProjectionMatrix(); } }
   qualiteAuto(now);
   rendu.render(scene, cam);
   requestAnimationFrame(boucle);
