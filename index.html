@@ -897,8 +897,8 @@ setInterval(sauve, 10000);
 let qualite = 0, qN = 0, qT = 0;
 function qualiteAuto(now){ if (P.has('hq')) return; if (!qT){ qT = now + 5000; return; } if (now < qT){ qN = 0; return; } qN++;
   if (now - qT < 4000) return; const fps = qN/((now - qT)/1000); qN = 0; qT = now;
-  if (fps >= 24 || qualite >= 2) return; qualite++;
-  rendu.setPixelRatio(qualite === 1 ? .8 : .62); taille(); console.log('qualité allégée →', qualite, fps.toFixed(1), 'i/s'); }
+  if (fps >= 20 || qualite >= 1) return; qualite++;
+  rendu.setPixelRatio(.9); taille(); console.log('qualité allégée →', qualite, fps.toFixed(1), 'i/s'); }
 
 // ---------- boucle ----------
 let t0 = performance.now(), tPrec = t0, dtMoy = 16, prochainEclair = 6, eclairE = 0, grogneT = 0;
