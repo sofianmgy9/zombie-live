@@ -38,6 +38,7 @@ button small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top
   <button class="vert" data-c="clair">☀️ PLUS CLAIR<small>luminosité +</small></button>
   <button class="gris" data-c="sombre">🌙 PLUS SOMBRE<small>luminosité −</small></button>
   <button class="gris" data-c="aube">☀️ FIN DE NUIT<small>tue tout, passe à l'aube</small></button>
+  <button class="bleu" data-c="nuit1" data-confirme2="1">🌙 NUIT 1<small>garde les abonnés</small></button>
   <button class="gris" data-c="reset" data-confirme="1">♻️ RECOMMENCER<small>nuit 1, tout à zéro</small></button>
 </div>
 <div id="etat">Prêt.</div>
@@ -86,6 +87,7 @@ async function envoie(c, lib){
 document.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
   const lib = b.firstChild.textContent.trim();
   if (b.dataset.confirme && !confirm('Tout remettre à zéro (nuit 1) ?')) return;
+  if (b.dataset.confirme2 && !confirm('Revenir à la nuit 1 en gardant les abonnés ?')) return;
   if (navigator.vibrate) navigator.vibrate(30); envoie(b.dataset.c, lib); });
 document.getElementById('copier').onclick = () => navigator.clipboard?.writeText(document.getElementById('lienJeu').textContent).then(() => etat.textContent = '📋 adresse copiée');
 document.getElementById('nouvelle').onclick = () => { if (!confirm("Nouvelle clé : il faudra remettre la nouvelle adresse dans TikTok Live Studio. Continuer ?")) return; cle = nouvelleCle(); maj(); etat.textContent = '🔑 nouvelle clé créée'; };

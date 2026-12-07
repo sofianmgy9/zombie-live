@@ -807,6 +807,11 @@ function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.spli
   else if (c === 'moins'){ hordeMul = Math.max(.3, hordeMul/1.25); popup('info', '😇 HORDE PLUS PETITE', `×${facteurHorde().toFixed(1)} zombies`, 2000, '', 'horde', true); }
   else if (c === 'surprise') lanceSurprise();
   else if (['brouillard','dore','eclairs','horde','pluie'].includes(c)) lanceSurprise(c);
+  else if (c === 'nuit1'){ // retour à la nuit 1 en gardant les abonnés (survivants), la maison et les scores
+    for (const z of [...zombies]) tueZombie(z, null, true);
+    if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; } bossPrevenu = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000;
+    G.pv = M().pv; G.munitions = Math.max(G.munitions, 150); majPlanches(); demarreNuit(1, 3000);
+    flashBlanc(.5, '#ffffff'); popup('info', '🌙 RETOUR À LA NUIT 1', 'les survivants restent avec vous 💪', 3000, '', 'nuit1', true); }
   else if (c === 'reset'){ try { localStorage.removeItem(CLE); } catch(e){} location.reload(); }
   majHud(); }
 // panneau de contrôle à distance (controle.html) : relais ntfy.sh, activé avec ?cle=…
