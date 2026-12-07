@@ -18,55 +18,47 @@ canvas{display:block}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes boum{from{transform:scale(.2);opacity:0}}
 /* état de la barricade */
-#menace{position:absolute;top:186px;left:30px;right:30px;padding:10px 24px 16px;border-radius:30px;background:rgba(20,30,10,.84);border:6px solid var(--vert);box-shadow:0 0 40px rgba(125,255,90,.35)}
+#menace{position:absolute;top:186px;left:30px;right:30px;padding:6px 22px 10px;border-radius:26px;background:rgba(20,30,10,.84);border:6px solid var(--vert);box-shadow:0 0 40px rgba(125,255,90,.35)}
 #menace .titre{display:flex;align-items:baseline;justify-content:space-between;font-weight:900;white-space:nowrap}
-#lNuit{font-size:36px}
-#nPv{font-size:62px;line-height:1}
-.piste{position:relative;height:40px;margin-top:6px;border-radius:20px;background:rgba(0,0,0,.6);border:3px solid #fff;overflow:hidden}
+#lNuit{font-size:31px}
+#nPv{font-size:44px;line-height:1}
+.piste{position:relative;height:30px;margin-top:4px;border-radius:20px;background:rgba(0,0,0,.6);border:3px solid #fff;overflow:hidden}
 .piste i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#8a5a2b,#e0b070);transition:width .3s}
-.piste span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
+.piste span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
 #menace.danger{border-color:#fff;background:rgba(200,0,30,.92);box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .35s infinite alternate}
 #menace.danger .piste i{background:linear-gradient(90deg,#ff3b5c,#ffb0b0)}
-#cartes{position:absolute;top:336px;left:30px;right:30px;display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
-.carte{padding:12px 16px 14px;border-radius:26px;background:rgba(5,12,8,.6);border:5px solid rgba(255,255,255,.85);min-height:128px}
-.carte h3{font-size:28px;font-weight:900;letter-spacing:.5px;white-space:nowrap}
-.carte h3 b{float:right;font-size:32px}
-.carte .petit{font-size:22px;font-weight:700;opacity:.9;margin-top:6px;white-space:nowrap}
-#cMaison{border-color:#ffd9a8}
-#cTop{border-color:var(--or);background:rgba(50,30,0,.78)}
-#cTop h3{color:var(--or)}
-#top{margin-top:6px}
-#top li{list-style:none;font-size:26px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.barre{margin-top:8px;height:24px;border-radius:15px;background:rgba(0,0,0,.55);overflow:hidden;border:3px solid #fff}
+/* ligne compacte : maison · munitions · objectif · comptes à rebours */
+#ligne{position:absolute;top:290px;left:30px;right:30px;display:grid;grid-template-columns:1.2fr 1fr 1fr 1.15fr;gap:10px}
+#ligne>div{padding:6px 12px 8px;border-radius:20px;background:rgba(5,12,8,.62);border:4px solid rgba(255,255,255,.8);min-width:0}
+#ligne .lab{font-size:26px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ligne .mini{font-size:17px;font-weight:700;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cache{display:none}
+.barre{margin-top:5px;height:16px;border-radius:10px;background:rgba(0,0,0,.55);overflow:hidden;border:2px solid #fff}
 .barre i{display:block;height:100%;width:0;transition:width .5s}
+#cMaison{border-color:#ffd9a8!important}
 #bMaison i{background:linear-gradient(90deg,#c9a06a,#ffe0a8)}
-#munitions,#boss{position:absolute;top:512px;left:30px;right:30px;padding:8px 22px 10px;border-radius:28px;background:rgba(60,40,0,.75);border:5px solid var(--or)}
-#munitions .lab,#boss .lab{font-size:30px;font-weight:900;white-space:nowrap}
-#bMun,#bBoss{height:20px}
+#munitions{border-color:var(--or)!important;background:rgba(60,40,0,.7)!important}
 #bMun i{background:linear-gradient(90deg,#ffb800,#fff3a8)}
-#munitions.vide{background:rgba(140,0,20,.9);border-color:#fff;animation:pulse .6s infinite}
-#boss{display:none;background:rgba(110,0,10,.92);border-color:#fff;box-shadow:0 0 50px rgba(255,0,40,.8)}
-#bBoss i{background:linear-gradient(90deg,#ff2040,#ff9a9a)}
-/* les 4 façons d'aider */
-#regles{position:absolute;top:598px;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.r{padding:8px 6px 10px;border-radius:22px;border:4px solid #fff;text-align:center;font-size:30px;font-weight:900;white-space:nowrap}
-.r small{display:block;font-size:19px;font-weight:700;margin-top:2px}
+#munitions.vide{background:rgba(140,0,20,.9)!important;border-color:#fff!important;animation:pulse .6s infinite}
+#objectif{border-color:#7dff5a!important}
+#bObj i{background:linear-gradient(90deg,#3dff8a,#d4ff5a)}
+#compte{display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:22px;font-weight:900;white-space:nowrap}
+#compte b{float:right;font-variant-numeric:tabular-nums}
+#compte .bientot{color:#ff5a6e;animation:clign .35s infinite alternate}
+#boss{position:absolute;top:384px;left:30px;right:30px;display:none;padding:6px 20px 8px;border-radius:24px;background:rgba(110,0,10,.92);border:5px solid #fff;box-shadow:0 0 50px rgba(255,0,40,.8)}
+#boss .lab{font-size:28px;font-weight:900;white-space:nowrap}
+#bBoss{height:18px}#bBoss i{background:linear-gradient(90deg,#ff2040,#ff9a9a)}
+/* les 4 façons d'aider : une seule ligne fine */
+#regles{position:absolute;top:388px;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.r{padding:5px 4px 6px;border-radius:16px;border:3px solid #fff;text-align:center;font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden}
+.r small{font-size:16px;font-weight:700}
 .r.like{background:linear-gradient(160deg,#e0003c,#ff6b8b)}
 .r.chat{background:linear-gradient(160deg,#6a2cff,#b07bff)}
 .r.abo{background:linear-gradient(160deg,#ff2d6f,#ff7a3d)}
 .r.cad{background:linear-gradient(160deg,#ffb800,#ffe066);color:#2a1600;text-shadow:none}
 .r.flash{animation:pulse .5s 2}
-#bandeau{position:absolute;top:706px;left:30px;right:30px;display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
-#bandeau>div{padding:8px 16px 10px;border-radius:22px;background:rgba(5,12,8,.62);border:4px solid rgba(255,255,255,.8)}
-#objectif{border-color:#7dff5a!important}
-#objectif .lab{font-size:29px;font-weight:900;white-space:nowrap}#objectif .lab b{float:right}
-#objectif .barre{height:18px;margin-top:5px}#bObj i{background:linear-gradient(90deg,#3dff8a,#d4ff5a)}
-#objectif .petit{font-size:21px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
-#compte{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:28px;font-weight:900;white-space:nowrap}
-#compte b{float:right;font-variant-numeric:tabular-nums}
-#compte .bientot{color:#ff5a6e;animation:clign .35s infinite alternate}
-#danger{position:absolute;top:600px;left:0;right:0;text-align:center;display:none}
-#danger div{display:inline-block;white-space:nowrap;font-size:46px;font-weight:900;padding:18px 40px;border-radius:34px;background:#e0002a;border:8px solid #fff;box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .3s infinite alternate}
+#danger{position:absolute;top:446px;left:0;right:0;text-align:center;display:none}
+#danger div{display:inline-block;white-space:nowrap;font-size:34px;font-weight:900;padding:10px 28px;border-radius:26px;background:#e0002a;border:6px solid #fff;box-shadow:0 0 60px rgba(255,0,40,.9);animation:clign .3s infinite alternate}
 /* annonces */
 #pop{position:absolute;top:1430px;z-index:2;left:0;right:0;text-align:center}
 .pop{display:inline-flex;align-items:center;gap:22px;text-align:center;padding:18px 40px;border-radius:38px;font-weight:900;animation:boum .5s cubic-bezier(.2,1.6,.4,1);max-width:1030px}
@@ -100,21 +92,19 @@ canvas{display:block}
     <div class="titre"><span id="lNuit">🌙 NUIT 1 · 🧟 0 zombies</span><b id="nPv">🧱 100%</b></div>
     <div class="piste"><i id="bPv"></i><span id="lPv">BARRICADE</span></div>
   </div>
-  <div id="cartes">
-    <div class="carte ombre" id="cMaison"><h3>🏠 MAISON EN <span id="matMaison">BOIS</span> <b id="nMaison">0 / 10</b></h3><div class="barre" id="bMaison"><i></i></div><div class="petit" id="niv">prochain niveau : TÔLE</div><div class="petit" id="record">🏆 record : —</div></div>
-    <div class="carte ombre" id="cTop"><h3>🏆 TOP SURVIVANTS</h3><ul id="top"><li>sois le 1er 🎁</li></ul></div>
+  <div id="ligne" class="ombre">
+    <div id="cMaison"><div class="lab">🏠 <span id="matMaison">BOIS</span></div><div class="barre" id="bMaison"><i></i></div><div class="mini"><span id="nMaison">0 / 6</span></div></div>
+    <div id="munitions"><div class="lab">🔫 <span id="nMun">0</span></div><div class="barre" id="bMun"><i></i></div><div class="mini">❤️ 1 like = 4 balles</div></div>
+    <div id="objectif"><div class="lab">🎯 <b id="nObj">0 / 150</b></div><div class="barre" id="bObj"><i></i></div><div class="mini">objectif du live</div></div>
+    <div id="compte"><div id="cBoss">👹 BOSS <b>—</b></div><div id="cSurp">🎲 SURPRISE <b>—</b></div></div>
   </div>
-  <div id="munitions"><div class="lab ombre">🔫 MUNITIONS <span id="nMun">0</span> · ❤️ 1 like = 4 balles</div><div class="barre" id="bMun"><i></i></div></div>
+  <div id="cache"><span id="niv"></span><span id="record"></span><span id="rObj"></span><ul id="top"></ul></div>
   <div id="boss"><div class="lab ombre">👹 BOSS <span id="nBoss">0 / 0</span> · ⏱ <span id="tBoss">60</span> s · 🔫 <span id="nMun2">0</span></div><div class="barre" id="bBoss"><i></i></div></div>
   <div id="regles">
-    <div class="r like ombre" id="rLike">❤️ LIKE<small>munitions</small></div>
-    <div class="r chat ombre" id="rChat">💬 COMMENTE<small>répare</small></div>
-    <div class="r abo ombre" id="rAbo">➕ ABONNE-TOI<small>ton survivant</small></div>
-    <div class="r cad ombre" id="rCad">🎁 CADEAU<small>armes</small></div>
-  </div>
-  <div id="bandeau" class="ombre">
-    <div id="objectif"><div class="lab">🎯 OBJECTIF DU LIVE <b id="nObj">0 / 200</b></div><div class="barre" id="bObj"><i></i></div><div class="petit" id="rObj">💀 zombies tués → 🎁 pluie de munitions + fête</div></div>
-    <div id="compte"><div id="cBoss">👹 BOSS <b>—</b></div><div id="cSurp">🎲 SURPRISE <b>—</b></div></div>
+    <div class="r like ombre" id="rLike">❤️ LIKE <small>= balles</small></div>
+    <div class="r chat ombre" id="rChat">💬 COMMENTE <small>= répare</small></div>
+    <div class="r abo ombre" id="rAbo">➕ ABONNE <small>= survivant</small></div>
+    <div class="r cad ombre" id="rCad">🎁 CADEAU <small>= armes</small></div>
   </div>
   <div id="danger"><div class="ombre" id="lDanger">⚠️ COMMENTEZ ! LA BARRICADE LÂCHE</div></div>
   <div id="pop"></div>
@@ -189,7 +179,7 @@ const scene = new THREE.Scene();
 const CIEL_NUIT = new THREE.Color(0x1c2c40), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
 scene.background = CIEL_NUIT.clone();
 scene.fog = new THREE.FogExp2(0x1c2c40, 0.006);
-const CAM = (P.get('cam')||'0,46,22,0,0,-5,42').split(',').map(Number);
+const CAM = (P.get('cam')||'0,46,22,0,0,-1,38').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
 function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', taille); taille();
@@ -517,8 +507,8 @@ function dessineHud(){
     ecrit('cBoss', bTxt, 'innerHTML'); ecrit('cSurp', sTxt, 'innerHTML');
     ecrit('cBoss', !boss && prochainBoss - n < 30000 ? 'bientot' : '', 'className'); ecrit('cSurp', !surprise && prochaineSurprise - n < 20000 ? 'bientot' : '', 'className'); }
   ecrit('matMaison', M().nom); ecrit('record', `🏆 record : nuit ${Math.max(REC.nuit, G.nuit-1) || '—'} · 💀 ${G.kills} tués ce live`);
-  if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `${G.maisonPts} / ${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `niveau ${G.niveau+1}/${MAISONS.length} → ${MAISONS[G.niveau+1].nom} · abos, cadeaux, kills`); }
-  else { ecrit('nMaison', 'MAX'); largeur('bMaison', 100); ecrit('niv', 'maison au niveau MAX ⚡'); }
+  if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `niv ${G.niveau+1}/${MAISONS.length} · ${G.maisonPts}/${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `niveau ${G.niveau+1}/${MAISONS.length} → ${MAISONS[G.niveau+1].nom} · abos, cadeaux, kills`); }
+  else { ecrit('nMaison', `niv ${MAISONS.length}/${MAISONS.length} · MAX ⚡`); largeur('bMaison', 100); ecrit('niv', 'maison au niveau MAX ⚡'); }
   ecrit('nMun', String(G.munitions)); ecrit('nMun2', String(G.munitions)); largeur('bMun', G.munitions/300*100);
   ecrit('munitions', G.munitions <= 0 ? 'vide' : '', 'className');
   if (boss){ ecrit('nBoss', `${Math.ceil(boss.pv)} / ${boss.pvMax}`); largeur('bBoss', boss.pv/boss.pvMax*100); ecrit('tBoss', String(Math.max(0, Math.ceil((boss.fin - performance.now())/1000)))); }
@@ -526,7 +516,7 @@ function dessineHud(){
   ecrit('top', top.length ? top.map(([n],i)=>`<li>${['🥇','🥈','🥉'][i]} ${esc(n)}</li>`).join('') : '<li>sois le 1er 🎁</li>', 'innerHTML');
   const dTxt = pc < 30 && G.phase !== 'aube' ? '⚠️ COMMENTEZ ! LA BARRICADE LÂCHE' : (G.munitions <= 0 && nz > 0 ? '🔫 PLUS DE BALLES : LIKEZ ❤️ !' : '');
   ecrit('lDanger', dTxt); { const v = dTxt ? 'block' : 'none'; if (_hc.dan !== v){ _hc.dan = v; $('danger').style.display = v; $('regles').style.visibility = dTxt ? 'hidden' : 'visible'; } }
-  { const v = boss ? 'none' : 'block'; if (_hc.mun !== v){ _hc.mun = v; $('munitions').style.display = v; $('boss').style.display = boss ? 'block' : 'none'; } }
+  { const v = boss ? 'none' : 'block'; if (_hc.mun !== v){ _hc.mun = v; $('boss').style.display = boss ? 'block' : 'none'; $('regles').style.visibility = boss ? 'hidden' : 'visible'; } }
 }
 const file = []; let popOccupe = false;
 function popup(cls, nom, act, duree=2600, ava='', cle='', prio=false){ if (cle) for (let i=file.length-1;i>=0;i--) if (file[i].cle === cle) file.splice(i,1);
