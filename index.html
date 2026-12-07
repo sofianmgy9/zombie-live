@@ -81,7 +81,7 @@ canvas{display:block}
 .pop.info{background:rgba(10,40,10,.94);border:7px solid var(--vert)}
 .pop.alerte{background:rgba(160,0,25,.95);border:9px solid #fff}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
-#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 40%,rgba(255,0,40,.8) 100%)}
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 55%,rgba(255,0,40,.6) 100%)}
 #record{color:var(--or)}
 #ecran{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5;background:radial-gradient(ellipse at center,rgba(255,200,0,.35),rgba(0,0,0,.75) 70%)}
 #ecran.on{display:flex;animation:boum .6s cubic-bezier(.2,1.6,.4,1)}
@@ -175,12 +175,16 @@ function sauveRec(){ if (DEMO) return; try { localStorage.setItem(CLE_REC, JSON.
 // ---------- rendu (léger : pas d'ombres, pas de post-traitement) ----------
 const rendu = new THREE.WebGLRenderer({ antialias: !LITE, powerPreference:'high-performance' });
 rendu.setPixelRatio(LITE ? .75 : 1);
-rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.15;
+rendu.toneMapping = THREE.ACESFilmicToneMapping;
+// luminosité réglable : ?lum=1.2 ou boutons ☀️ du panneau (mémorisée)
+let LUM = +(P.get('lum') || localStorage.getItem('zombie-live-lum') || 1); LUM = Math.max(.6, Math.min(2, LUM || 1));
+function appliqueLum(){ rendu.toneMappingExposure = 1.4 * LUM; }
+appliqueLum();
 $('scene').appendChild(rendu.domElement);
 const scene = new THREE.Scene();
-const CIEL_NUIT = new THREE.Color(0x0b1622), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
+const CIEL_NUIT = new THREE.Color(0x1c2c40), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
 scene.background = CIEL_NUIT.clone();
-scene.fog = new THREE.FogExp2(0x0b1622, 0.011);
+scene.fog = new THREE.FogExp2(0x1c2c40, 0.006);
 const CAM = (P.get('cam')||'0,46,22,0,0,-5,42').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
 function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
@@ -192,9 +196,9 @@ function texCanvas(w, h, dessin, rep){ const c = document.createElement('canvas'
 const texRond = texCanvas(128,128,(g,w)=>{ const d = g.createRadialGradient(64,64,0,64,64,64); d.addColorStop(0,'rgba(255,255,255,1)'); d.addColorStop(.35,'rgba(255,255,255,.55)'); d.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=d; g.fillRect(0,0,w,w); });
 
 // ---------- lumières ----------
-const hemi = new THREE.HemisphereLight(0x8fb0e0, 0x2a3018, 1.5); scene.add(hemi);
-const lune = new THREE.DirectionalLight(0xcfe0ff, 1.8); lune.position.set(-20, 40, -15); scene.add(lune);
-const porche = new THREE.PointLight(0xffb060, 40, 18, 1.6); porche.position.set(0, 4.5, 0); scene.add(porche);
+const hemi = new THREE.HemisphereLight(0xa8c4ee, 0x46502c, 2.6); scene.add(hemi);
+const lune = new THREE.DirectionalLight(0xdfeaff, 2.6); lune.position.set(-20, 40, -15); scene.add(lune);
+const porche = new THREE.PointLight(0xffb060, 90, 28, 1.5); porche.position.set(0, 4.5, 0); scene.add(porche);
 const eclairL = new THREE.DirectionalLight(0xffffff, 0); eclairL.position.set(10, 40, 10); scene.add(eclairL);
 
 // ---------- sol, chemins, décor ----------
@@ -787,7 +791,10 @@ function finCombo(c){ const a = c.attente; c.attente = null; if (!a) return; con
   const d = a.d; onCadeau(nomDe(d), `${delta>1 ? delta+'× ' : ''}${d?.giftName || 'cadeau'}`, (d?.diamondCount || 1) * delta, avaDe(d)); }
 // ---------- commandes : panneau de contrôle, chat (?admin=tonpseudo) ou clavier ----------
 const cmdVues = new Set();
-function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.split('|'); if (idc){ if (cmdVues.has(idc)) return; cmdVues.add(idc); } c = cmd; console.log('commande', c);
+function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.split('|'); if (cmd === 'ack' || cmd === 'jeu') return;
+  if (idc){ if (cmdVues.has(idc)) return; cmdVues.add(idc); ackPanneau(idc, cmd); } c = cmd; console.log('commande', c);
+  if (c === 'clair' || c === 'sombre'){ LUM = Math.max(.6, Math.min(2, LUM + (c === 'clair' ? .15 : -.15))); try { localStorage.setItem('zombie-live-lum', LUM.toFixed(2)); } catch(e){} appliqueLum();
+    popup('info', c === 'clair' ? '☀️ PLUS CLAIR' : '🌙 PLUS SOMBRE', `luminosité ${Math.round(LUM*100)} %`, 1500, '', 'lum', true); return; }
   if (c === 'boss'){ if (boss) return; if (G.phase !== 'nuit') demarreNuit(G.nuit + 1); lanceBoss(); }
   else if (c === 'frappe'){ grandEcran('ABDEL', '', '🎁 cadeau du streamer', '✈️ FRAPPE AÉRIENNE !', 2400); setTimeout(() => frappeAerienne('Abdel'), 1000); dire('frappe', true); }
   else if (c === 'repare'){ G.pv = M().pv; majPlanches(); sonMarteau(); popup('info', '🔨 BARRICADE RÉPARÉE', 'cadeau du streamer 🙏', 2000, '', 'repare', true); }
@@ -804,10 +811,22 @@ function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.spli
   majHud(); }
 // panneau de contrôle à distance (controle.html) : relais ntfy.sh, activé avec ?cle=…
 const CLE_PANNEAU = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+const NTFY = `https://ntfy.sh/zombielive-${CLE_PANNEAU}`;
+let wsPanneauOk = false, panneauAnnonce = 0, dernierPoll = Math.floor(Date.now()/1000);
+function postePanneau(txt){ if (!CLE_PANNEAU) return; fetch(NTFY, { method:'POST', body:txt }).catch(() => {}); }
+function ackPanneau(idc, cmd){ postePanneau(`ack|${idc}|${cmd}`); }
+function panneauConnecte(){ if (panneauAnnonce === 1) return; panneauAnnonce = 1; popup('info', '📱 TÉLÉCOMMANDE CONNECTÉE', 'le panneau du téléphone fonctionne ✓', 2500, '', 'tel', true); postePanneau('jeu|' + Math.random().toString(36).slice(2, 8)); }
 function ecoutePanneau(){ if (!CLE_PANNEAU) return; let ws; try { ws = new WebSocket(`wss://ntfy.sh/zombielive-${CLE_PANNEAU}/ws`); } catch(e){ return setTimeout(ecoutePanneau, 5000); }
+  ws.onopen = () => { wsPanneauOk = true; panneauConnecte(); };
   ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') commande(m.message); } catch(_){} };
-  ws.onclose = () => setTimeout(ecoutePanneau, 4000); }
-ecoutePanneau();
+  ws.onclose = () => { wsPanneauOk = false; setTimeout(ecoutePanneau, 4000); }; }
+// secours si le websocket est bloqué (navigateur de Live Studio, pare-feu…) : on interroge toutes les 5 s
+async function pollPanneau(){ if (!wsPanneauOk){ try { const r = await fetch(`${NTFY}/json?poll=1&since=${dernierPoll}`); if (r.ok){ panneauConnecte();
+      for (const l of (await r.text()).split('\n')){ if (!l.trim()) continue; try { const m = JSON.parse(l); if (m.event === 'message'){ dernierPoll = Math.max(dernierPoll, m.time); commande(m.message); } } catch(_){} } } } catch(e){} }
+  setTimeout(pollPanneau, 5000); }
+if (CLE_PANNEAU){ ecoutePanneau(); setTimeout(pollPanneau, 6000);
+  setInterval(() => { if (panneauAnnonce === 1) postePanneau('jeu|' + Math.random().toString(36).slice(2, 8)); }, 45000);
+  setTimeout(() => { if (!panneauAnnonce){ panneauAnnonce = 2; popup('alerte', '📱 TÉLÉCOMMANDE NON CONNECTÉE', 'pas d\'accès à ntfy.sh · tape les commandes dans le chat (!boss)', 6000, '', 'tel', true); } }, 15000); }
 try { const bc = new BroadcastChannel('zombie-live'); bc.onmessage = e => commande(e.data); } catch(e){}
 let nbRecus = 0;
 function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
@@ -1006,8 +1025,8 @@ function boucle(now){
   const cibleCiel = boss ? CIEL_BOSS : G.phase === 'aube' ? CIEL_AUBE : CIEL_NUIT;
   scene.background.lerp(cibleCiel, Math.min(1, dt*1.5)); scene.fog.color.copy(scene.background);
   { const brume = surprise?.type === 'brouillard' ? surprise.brume : 0; surprise && surprise.type === 'brouillard' && (surprise.brume = Math.max(.15, surprise.brume - dt*.004));
-    const dens = .011 + .042*brume; scene.fog.density += (dens - scene.fog.density) * Math.min(1, dt*2); if (brume) scene.fog.color.lerp(_c.setHex(0x8a96a0), .6); }
-  hemi.intensity += ((G.phase === 'aube' ? 2.2 : boss ? 1.1 : 1.5) - hemi.intensity) * Math.min(1, dt*1.5);
+    const dens = .006 + .042*brume; scene.fog.density += (dens - scene.fog.density) * Math.min(1, dt*2); if (brume) scene.fog.color.lerp(_c.setHex(0x8a96a0), .6); }
+  hemi.intensity += ((G.phase === 'aube' ? 3.2 : boss ? 1.9 : 2.6) - hemi.intensity) * Math.min(1, dt*1.5);
   luneSp.material.color.lerp(_c.setHex(boss ? 0xff2030 : 0xdfe8ff), Math.min(1, dt*2));
   if (t > prochainEclair){ eclairE = 1; prochainEclair = t + (boss ? rnd(2.5, 5) : rnd(8, 18)); eclairL.color.setHex(boss ? 0xff2040 : 0xffffff); if (boss){ flashBlanc(.25, '#ff0030'); secousse = Math.max(secousse, .3); } }
   pluieL.visible = !!boss;
