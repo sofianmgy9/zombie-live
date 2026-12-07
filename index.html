@@ -225,7 +225,7 @@ const sol = new THREE.Mesh(new THREE.PlaneGeometry(160,160), new THREE.MeshLambe
   for (const [w,h,x,z] of [[3.4,40,0,-19],[3,26,-6,-14],[3,26,6,-14]]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w,h), matT); p.rotation.x = -Math.PI/2; p.position.set(x,.012,z); scene.add(p); }
 }
 // arbres morts et tombes (un seul objet par type)
-const _o = new THREE.Object3D(), _c = new THREE.Color(), BLANC = new THREE.Color(1,1,1);
+const _vp = new THREE.Vector3(), _o = new THREE.Object3D(), _c = new THREE.Color(), BLANC = new THREE.Color(1,1,1);
 { const tronc = new THREE.CylinderGeometry(.18,.3,3.2,6); tronc.translate(0,1.6,0);
   const branche = new THREE.CylinderGeometry(.07,.12,1.6,5); branche.rotateZ(.9); branche.translate(.6,2.6,0);
   const branche2 = branche.clone(); branche2.rotateY(2.4);
@@ -608,13 +608,13 @@ function pointSol(sx, sy){ _v2.set(sx/1080*2-1, 1-sy/1920*2); _ray.setFromCamera
 function lieuApparition(){
   for (let essai=0; essai<12; essai++){
     let p, sort = false;
-    if (Math.random() < .6){ p = pointSol(rnd(60, 1020), rnd(470, 1050)); sort = true; }          // ils sortent de terre, en plein écran
-    else if (Math.random() < .6){ p = pointSol(rnd(80, 1000), 440); } else { const g = Math.random() < .5; p = pointSol(g ? -40 : 1120, rnd(470, 950)); }         // ils entrent par les bords
+    if (Math.random() < .6){ p = pointSol(rnd(90, 990), rnd(470, 1050)); sort = true; }          // ils sortent de terre, en plein écran
+    else { p = pointSol(rnd(110, 970), 445); }         // ils entrent par les bords
     if (!p || p.z < -40 || Math.abs(p.x) > 26) continue;
     if (p.z > BZ - 3.5) continue;
     if (sort && mines.some(m => (m.x-p.x)**2 + (m.z-p.z)**2 < 4)) continue;
     return { ...p, sort }; }
-  return { x:rnd(-W, W), z:rnd(-18, -8), sort:true }; }
+  return { x:rnd(-W*.6, W*.6), z:rnd(-14, -6), sort:true }; }
 function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
   const L = opt.pres ? { x: opt.pres.x + rnd(-2.2, 2.2), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (1 + Math.floor(G.nuit/4) + Math.floor(actifs().length/15));
   const z = { x: L.x, z: L.z, sortie: L.sort ? 1.8 : 0, pv:pvMax, pvMax, v: (opt.v || (.95 + .04*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0, type:'normal', taille:1.8, lueur:0xff2a2a, coup:1 };
@@ -661,6 +661,7 @@ setInterval(majCouronne, 1000);
 setInterval(() => { const f = facteurHorde(); if (f - hordeAnnonce >= .5 && hordeAnnonce){ popup('alerte', `👀 ${nbSpect()} DANS LE LIVE`, `la horde grossit : ×${f.toFixed(1)} zombies 😱`, 2600, '', 'horde'); dire('horde', false, 180000); }
   if (f - hordeAnnonce >= .5 || hordeAnnonce - f >= .5 || !hordeAnnonce) hordeAnnonce = f; majHud(); }, 15000);
 const distBarr = (x, z) => BZ - z;
+let XV = 0;   // demi-largeur visible au niveau de la barricade (calculée au premier passage)
 
 // ---------- règles : actions des spectateurs ----------
 function onAbonne(nom, ava, id){
@@ -754,7 +755,7 @@ function lanceSurprise(type){
   derniereSurprise = type; const S = SURPRISES[type]; surprise = { type, fin: performance.now() + S.duree*1000, brume: 1 };
   sonRugit(); flashBlanc(.4, type === 'eclairs' ? '#bfe6ff' : '#ffffff'); popup('alerte', S.titre, S.txt, 3800, '', 'surprise', true);
   if (type === 'dore'){ const z = creeZombie({ type:'gros', pv: 40 + 10*G.nuit }); if (z){ z.dore = true; z.coul = 0xffc400; z.lueur = 0xffd84a; z.v *= .8; z.etiq = etiquette(); texteEtiquette(z.etiq, '💰 ZOMBIE DORÉ', 'rgba(255,184,0,.97)'); } }
-  if (type === 'horde'){ const cote = Math.random() < .5 ? -40 : 1120; for (let i=0;i<25;i++) setTimeout(() => { const p = pointSol(cote, rnd(470, 950)); if (p) creeZombie({ x:p.x, z:p.z }); }, i*120); dire('debout', true); }
+  if (type === 'horde'){ for (let i=0;i<25;i++) setTimeout(() => { const p = pointSol(rnd(110, 970), rnd(445, 700)); if (p) creeZombie({ x:p.x, z:p.z }); }, i*120); dire('debout', true); }
   if (type === 'pluie'){ pluieMunitions(150); surprise = null; }
   hudSale = true; }
 function finSurprise(){ if (!surprise) return; const t = surprise.type; surprise = null;
@@ -978,7 +979,7 @@ function boucle(now){
   let attaquent = 0;
   for (let i=zombies.length-1;i>=0;i--){ const z = zombies[i]; if (!zombies.includes(z)) continue;
     if (z.sortie > 0){ z.sortie -= dt; z.rot = 0; continue; }
-    let tx = Math.max(-W + .6, Math.min(W - .6, z.x)), tz = WZ, cible = null;
+    if (!XV) XV = Math.min(W - .6, Math.abs(pointSol(75, 1230)?.x || 6)); let tx = Math.max(-XV, Math.min(XV, z.x)), tz = WZ, cible = null;
     const db = distBarr(z.x, z.z);
     if (z.type === 'cracheur' && barrOK && db < 5 && db > 2.5){ // il reste à distance et crache
       z.rot = Math.atan2(-z.x, -z.z); z.cd -= dt;
@@ -1010,7 +1011,9 @@ function boucle(now){
     boss.ph += dt*4; }
 
   // --- tirs des survivants (consomment des munitions) ---
-  const cibles = boss ? [...zombies, boss] : zombies;
+  for (const z of zombies){ _vp.set(z.x, 1, z.z).project(cam); z.horsEcran = _vp.x < -.93 || _vp.x > .93 || _vp.y > .62; }
+  if (boss){ _vp.set(boss.x, 2, boss.z).project(cam); boss.horsEcran = _vp.x < -.93 || _vp.x > .93 || _vp.y > .62; }
+  const cibles = (boss ? [...zombies, boss] : zombies).filter(z => !z.horsEcran);
   for (const s of a){ s.cd -= dt; s.recul = Math.max(0, (s.recul||0) - dt*6); s.saut = Math.max(0, (s.saut||0) - dt*2);
     let c = null, bd = 12*12; for (const z of cibles){ if (z.sortie > .3) continue; const d = (z.x-s.x)**2 + (z.z-s.z)**2; if (d < bd){ bd = d; c = z; } }
     if (c) s.rot = Math.atan2(c.x - s.x, c.z - s.z);
