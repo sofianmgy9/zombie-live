@@ -131,9 +131,10 @@ function echelle(){ const k = Math.min(innerWidth/1080, innerHeight/1920); hud.s
 addEventListener('resize', echelle); echelle();
 
 // ---------- réglages du jeu ----------
-const B = 6.3;                 // demi-côté de la barricade (carré)
-const RS = 5.0;                // demi-côté du carré où se tiennent les survivants
-const HM = 2.8;                // demi-côté de la maison
+const B = 5.0;                 // demi-côté de la barricade (carré)
+const RS = 2.85;               // survivants sur le toit du fort
+const FY = 2.45;               // hauteur du toit (où se tiennent Abdel et les survivants)                // demi-côté du carré où se tiennent les survivants
+const HM = 3.6;                // demi-côté de la maison
 const MAX_ACTIFS = 20, MAX_Z = 120;
 const MAISONS = [   // h = hauteur des planches, ep = épaisseur : la barricade grandit à chaque niveau
   { nom:'BOIS',            c:0x8a5a2b, pv:80,  rep:6,  pts:0,   h:1,    ep:1 },
@@ -179,7 +180,7 @@ const scene = new THREE.Scene();
 const CIEL_NUIT = new THREE.Color(0x1c2c40), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
 scene.background = CIEL_NUIT.clone();
 scene.fog = new THREE.FogExp2(0x1c2c40, 0.006);
-const CAM = (P.get('cam')||'0,46,22,0,0,-1,38').split(',').map(Number);
+const CAM = (P.get('cam')||'0,46,22,0,0,-.5,33').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
 function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', taille); taille();
@@ -227,13 +228,13 @@ const luneSp = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0x
 function bloc(w,h,d,c,x,y,z,parent,r=.06){ const m = new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001)), new THREE.MeshLambertMaterial({ color:c })); m.position.set(x,y,z); parent.add(m); return m; }
 const maison = new THREE.Group(); scene.add(maison);
 const matMur = new THREE.MeshLambertMaterial({ color:0x9a7d5c });
-const murs = new THREE.Mesh(new THREE.BoxGeometry(HM*2, 3, HM*2), matMur); murs.position.y = 1.5; maison.add(murs);
-const toit = new THREE.Mesh(new THREE.BoxGeometry(HM*2+.4, .3, HM*2+.4), new THREE.MeshLambertMaterial({ color:0x3a3330 })); toit.position.y = 3.15; maison.add(toit);
+const murs = new THREE.Mesh(new THREE.BoxGeometry(HM*2, 2.3, HM*2), matMur); murs.position.y = 1.15; maison.add(murs);
+const toit = new THREE.Mesh(new THREE.BoxGeometry(HM*2+.4, .3, HM*2+.4), new THREE.MeshLambertMaterial({ color:0x3a3330 })); toit.position.y = 2.3; maison.add(toit);
 for (const [x,z,ry] of [[0,HM+.01,0],[0,-HM-.01,Math.PI],[HM+.01,0,Math.PI/2],[-HM-.01,0,-Math.PI/2]]){
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2,.9), new THREE.MeshBasicMaterial({ color:0xffc070 })); f.position.set(x,1.9,z); f.rotation.y = ry; maison.add(f); }
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(1.2,.9), new THREE.MeshBasicMaterial({ color:0xffc070 })); f.position.set(x,1.25,z); f.rotation.y = ry; maison.add(f); }
 const parapet = new THREE.Group(); maison.add(parapet);
-for (const [w,d,x,z] of [[HM*2+.4,.25,0,HM+.08],[HM*2+.4,.25,0,-HM-.08],[.25,HM*2+.4,HM+.08,0],[.25,HM*2+.4,-HM-.08,0]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(w,.5,d), new THREE.MeshLambertMaterial({ color:0x4a403a })); p.position.set(x,3.5,z); parapet.add(p); }
-const abdel = new THREE.Group(); abdel.position.set(0, 3.3, 0); abdel.scale.setScalar(.9); maison.add(abdel);
+for (const [w,d,x,z] of [[HM*2+.4,.25,0,HM+.08],[HM*2+.4,.25,0,-HM-.08],[.25,HM*2+.4,HM+.08,0],[.25,HM*2+.4,-HM-.08,0]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(w,.5,d), new THREE.MeshLambertMaterial({ color:0x4a403a })); p.position.set(x,2.65,z); parapet.add(p); }
+const abdel = new THREE.Group(); abdel.position.set(0, FY, 0); abdel.scale.setScalar(.9); maison.add(abdel);
 const PEAU = 0xa8714a, PULL = 0xf5c518, JEAN = 0x29457f, CASQ = 0xd31f2a;
 const jG = new THREE.Group(), jD = new THREE.Group(); jG.position.set(-.27,1.0,0); jD.position.set(.27,1.0,0); abdel.add(jG, jD);
 for (const j of [jG, jD]) { bloc(.48,1.0,.5,JEAN,0,-.5,0,j); bloc(.52,.18,.64,0xf4f4f4,0,-.95,.05,j,.05); }
@@ -252,7 +253,7 @@ function texTexte(txt, fond, coul='#fff', w=512, h=112, taillePolice=64){ return
   g.font = `900 ${f}px Montserrat, system-ui, sans-serif`; while (g.measureText(s).width > w-40 && f > 22){ f -= 2; g.font = `900 ${f}px Montserrat, system-ui, sans-serif`; }
   const tw = g.measureText(s).width + 40; if (fond){ g.fillStyle = fond; const x0 = (w-tw)/2; g.beginPath(); g.roundRect(x0, 8, tw, h-16, (h-16)/2); g.fill(); }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.9)'; g.strokeText(s, w/2, h/2+2); g.fillStyle = coul; g.fillText(s, w/2, h/2+2); }); }
-{ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('ABDEL', 'rgba(255,200,40,.95)', '#fff'), depthTest:false })); s.scale.set(3.4, .74, 1); s.position.set(0, 7.1, 0); s.renderOrder = 10; scene.add(s); }
+{ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:texTexte('ABDEL', 'rgba(255,200,40,.95)', '#fff'), depthTest:false })); s.scale.set(3.4, .74, 1); s.position.set(0, FY + 3.8, 0); s.renderOrder = 10; scene.add(s); }
 
 // ---------- barricade : 40 planches, un seul objet ----------
 const NPL = 40, geoPl = new THREE.BoxGeometry(1.15, 1.5, .22); geoPl.translate(0,.75,0);
@@ -322,7 +323,7 @@ const mineMesh = new THREE.InstancedMesh(geoMine, new THREE.MeshLambertMaterial(
 function majMines(){ mines.forEach((m,i) => { _o.position.set(m.x,0,m.z); _o.rotation.set(0,0,0); _o.scale.setScalar(1); _o.updateMatrix(); mineMesh.setMatrixAt(i, _o.matrix); }); mineMesh.count = mines.length; mineMesh.instanceMatrix.needsUpdate = true; }
 
 // tourelle sur le toit (cadeaux moyens)
-const tourG = new THREE.Group(); tourG.position.set(1.6, 3.3, 1.6); tourG.visible = false; maison.add(tourG);
+const tourG = new THREE.Group(); tourG.position.set(1.6, FY, 1.6); tourG.visible = false; maison.add(tourG);
 { const m = new THREE.MeshLambertMaterial({ color:0x8a96a6, emissive:0x202830 }); const pied = new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,.6,8), m); pied.position.y = .3; tourG.add(pied);
   const canon = new THREE.Mesh(new THREE.BoxGeometry(.3,.3,1.6), m); canon.position.set(0,.75,.6); tourG.add(canon); }
 const tourEtiq = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest:false })); tourEtiq.scale.set(3.4,.74,1); tourEtiq.renderOrder = 10; tourEtiq.visible = false; scene.add(tourEtiq);
@@ -725,7 +726,7 @@ function onArrivee(nom, id, ava){ if (!id || accueillis.has(id) || suivis.has(id
 
 // ---------- morsures, défaite, aube ----------
 function mord(s, x, z){ if (s.etat !== 'actif') return; s.etat = 'mordu'; rendEtiquette(s.etiq); s.etiq = null; placeSurvivants(); sonMorsure();
-  creeZombie({ x: s.x ?? x, z: s.z ?? z, pv: 6, v: 1.5, coul: 0x6a2c9a, mordu: s });
+  creeZombie({ x: x ?? s.x, z: z ?? s.z, pv: 6, v: 1.5, coul: 0x6a2c9a, mordu: s });
   popup('alerte', s.nom, '🧟 a été mordu… tuez-le pour le soigner !', 2400); dire('mordu', false, 6000); renfortDepuisReserve(); }
 let barrCasseeDite = false;
 function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:z&&z.x,z:z&&z.z,pv:G.pv,act:actifs().length,boss:!!boss})); sonMorsure(); sonRugit(); flashBlanc(.9, '#ff0030'); secousse = 2; anim.peur = 3; dire('attrape', true);
@@ -939,14 +940,15 @@ function boucle(now){
     if (!barrOK || db < -.3){ // dans la cour : vers le survivant le plus proche, sinon vers la maison
       let bd = 1e9; for (const s of a){ const d = (s.x-z.x)**2 + (s.z-z.z)**2; if (d < bd){ bd = d; cible = s; } }
       if (cible){ tx = cible.x; tz = cible.z; } }
-    const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1;
+    const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1, auMur = Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6;
     z.rot = Math.atan2(dx, dz);
     if (barrOK && db <= .45 && db > -.3){ // contre la barricade : ils tapent
       attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 2.2; G.pv = Math.max(0, G.pv - z.coup); majPlanches(); if (z.type === 'gros'){ secousse = Math.max(secousse, .35); particules(4, z.x*.97, 1, z.z*.97, [M().c], 3, 2); } }
       if (M().nom === 'LASER' && Math.random() < dt*1.2){ z.pv -= 1; traceur(z.x*.95, 1.2, z.z*.95, z.x, 1.2, z.z); if (Math.random()<.3) sonLaser(); if (z.pv <= 0) tueZombie(z); }
-    } else if (cible && d < .8){ z.mord = (z.mord||0) + dt; if (z.mord > 3.5){ z.mord = 0; mord(cible, z.x, z.z); } }
-    else if (!cible && Math.max(Math.abs(z.x), Math.abs(z.z)) < HM + .6){ z.mord = (z.mord||0) + dt; anim.peur = 1; if (z.mord > 6){ attrape(z); break; } }
-    else { z.mord = 0; const v = z.v * dt; z.x += dx/d*v; z.z += dz/d*v; }
+    } else if (cible && (d < .8 || (auMur && d < 2))){ z.mord = (z.mord||0) + dt; z.grimpe = 1; if (z.mord > 3.5){ z.mord = 0; mord(cible, z.x, z.z); } }
+    else if (!cible && auMur){ z.mord = (z.mord||0) + dt; anim.peur = 1; if (z.mord > 6){ attrape(z); break; } }
+    else { z.mord = 0; z.grimpe = 0; const v = z.v * dt; z.x += dx/d*v; z.z += dz/d*v;
+      const mz = Math.max(Math.abs(z.x), Math.abs(z.z)); if (mz < HM + .5){ if (Math.abs(z.x) > Math.abs(z.z)) z.x = Math.sign(z.x)*(HM + .5); else z.z = Math.sign(z.z)*(HM + .5); } }
     // mines
     for (let m=mines.length-1;m>=0;m--){ const mi = mines[m]; if ((mi.x-z.x)**2 + (mi.z-z.z)**2 < 1){ mines.splice(m,1); majMines(); explose(mi.x, mi.z, 3.2, 10, G.survivants.find(s => s.nom === mi.nom)); break; } }
   }
@@ -966,9 +968,9 @@ function boucle(now){
     let c = null, bd = 11*11; for (const z of cibles){ if (z.sortie > .3) continue; const d = (z.x-s.x)**2 + (z.z-s.z)**2; if (d < bd){ bd = d; c = z; } }
     if (c) s.rot = Math.atan2(c.x - s.x, c.z - s.z);
     const GR = GRADES[s.grade||0];
-    if (c && s.cd <= 0 && G.munitions > 0){ s.cd = rnd(1.05, 1.45) * GR.cd; G.munitions--; s.recul = 1; traceur(s.x, 1.05, s.z, c.x + rnd(-.2,.2), c === boss ? 3 : 1.1, c.z + rnd(-.2,.2)); sonTir(false);
+    if (c && s.cd <= 0 && G.munitions > 0){ s.cd = rnd(1.05, 1.45) * GR.cd; G.munitions--; s.recul = 1; traceur(s.x, FY + 1.05, s.z, c.x + rnd(-.2,.2), c === boss ? 3 : 1.1, c.z + rnd(-.2,.2)); sonTir(false);
       if (Math.random() < .85){ if (c === boss) bossDegat(GR.deg); else { c.pv -= GR.deg; if (c.pv <= 0) tueZombie(c, s); } } }
-    else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = rnd(2, 2.6); s.recul = 1; traceur(s.x, 1.05, s.z, c.x, c === boss ? 3 : 1.1, c.z); if (Math.random() < .3) sonClic(); // pistolet de secours sans balles
+    else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = rnd(2, 2.6); s.recul = 1; traceur(s.x, FY + 1.05, s.z, c.x, c === boss ? 3 : 1.1, c.z); if (Math.random() < .3) sonClic(); // pistolet de secours sans balles
       if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, s); } } }
   // la barricade se répare toute seule (plus vite quand elle est très abîmée)
   if (G.pv < M().pv){ G.pvAcc = (G.pvAcc || 0) + dt * M().pv * (G.pv < M().pv*.3 ? .035 : .02); if (G.pvAcc >= 1){ const k = G.pvAcc | 0; G.pvAcc -= k; G.pv = Math.min(M().pv, G.pv + k); majPlanches(); hudSale = true; } }
@@ -979,12 +981,12 @@ function boucle(now){
   anim.tir -= dt;
   { let c = null, bd = 12*12; for (const z of cibles){ if (z.sortie > .3) continue; const d = z.x*z.x + z.z*z.z; if (d < bd){ bd = d; c = z; } }
     if (c){ abdel.rotation.y += (Math.atan2(c.x, c.z) - abdel.rotation.y) * Math.min(1, dt*8);
-      if (anim.tir <= 0){ anim.tir = .7 + .03*Math.min(10, a.length); traceur(0, 4.6, 0, c.x, c === boss ? 3 : 1.1, c.z); sonTir(true); if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c); } } } }
+      if (anim.tir <= 0){ anim.tir = .7 + .03*Math.min(10, a.length); traceur(0, FY + 1.3, 0, c.x, c === boss ? 3 : 1.1, c.z); sonTir(true); if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c); } } } }
   // tourelle des cadeaux moyens
-  if (tourelle){ tourG.visible = tourEtiq.visible = true; tourEtiq.position.set(1.6, 6.4, 1.6); tourelle.cd -= dt;
+  if (tourelle){ tourG.visible = tourEtiq.visible = true; tourEtiq.position.set(1.6, FY + 3.1, 1.6); tourelle.cd -= dt;
     let c = null, bd = 18*18; for (const z of cibles){ if (z.sortie > .3) continue; const d = (z.x-1.6)**2 + (z.z-1.6)**2; if (d < bd){ bd = d; c = z; } }
     if (c){ tourG.rotation.y = Math.atan2(c.x - 1.6, c.z - 1.6);
-      if (tourelle.cd <= 0){ tourelle.cd = .12; traceur(1.6, 4.1, 1.6, c.x + rnd(-.3,.3), c === boss ? 3 : 1.1, c.z + rnd(-.3,.3)); sonTir(true);
+      if (tourelle.cd <= 0){ tourelle.cd = .12; traceur(1.6, FY + .8, 1.6, c.x + rnd(-.3,.3), c === boss ? 3 : 1.1, c.z + rnd(-.3,.3)); sonTir(true);
         if (c === boss) bossDegat(2); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, G.survivants.find(s => s.nom === tourelle.nom) || { nom:tourelle.nom }); } } }
     if (now > tourelle.fin){ tourelle = null; tourG.visible = tourEtiq.visible = false; } }
   // grenades lancées depuis le toit
@@ -1011,9 +1013,9 @@ function boucle(now){
   if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, Math.atan2(-boss.x, -boss.z), Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 8.6, boss.z); }
   // --- dessin des survivants ---
   n = 0;
-  for (const s of a){ _o.position.set(s.x - Math.sin(s.rot)*s.recul*.08, Math.sin(s.saut*Math.PI)*.6, s.z - Math.cos(s.rot)*s.recul*.08); _o.rotation.set(0, s.rot, 0); _o.scale.setScalar(GRADES[s.grade||0].taille); _o.updateMatrix();
+  for (const s of a){ _o.position.set(s.x - Math.sin(s.rot)*s.recul*.08, FY + Math.sin(s.saut*Math.PI)*.6, s.z - Math.cos(s.rot)*s.recul*.08); _o.rotation.set(0, s.rot, 0); _o.scale.setScalar(GRADES[s.grade||0].taille); _o.updateMatrix();
     survCorps.setMatrixAt(n, _o.matrix); survHaut.setMatrixAt(n, _o.matrix); survHaut.setColorAt(n, _c.setHex(COUL_T[(s.nom.length*7 + s.nom.charCodeAt(0)) % COUL_T.length])); n++;
-    if (s.etiq) s.etiq.sp.position.set(s.x, 3.1 + ((s.grade||0))*.25, s.z); }
+    if (s.etiq) s.etiq.sp.position.set(s.x, FY + 2.6 + ((s.grade||0))*.25, s.z); }
   survCorps.count = survHaut.count = n; survCorps.instanceMatrix.needsUpdate = survHaut.instanceMatrix.needsUpdate = true; if (survHaut.instanceColor) survHaut.instanceColor.needsUpdate = true;
 
   // --- effets ---
@@ -1051,7 +1053,7 @@ function boucle(now){
   // --- Abdel ---
   anim.joie = Math.max(0, anim.joie - dt); anim.peur = Math.max(0, anim.peur - dt);
   const peur = G.pv/M().pv < .3 && zombies.length;
-  abdel.position.y = 3.3 + Math.abs(Math.sin(t*9))*.2*Math.min(1, anim.joie);
+  abdel.position.y = FY + Math.abs(Math.sin(t*9))*.2*Math.min(1, anim.joie);
   const brasJ = anim.joie > 0 ? 2.6 + Math.sin(t*14)*.4 : 0;
   bG.rotation.z = -brasJ*.55; bD.rotation.z = brasJ*.55; bD.rotation.x = anim.joie > 0 ? 0 : -1.4; bG.rotation.x = anim.joie > 0 ? 0 : peur ? -1 + Math.sin(t*20)*.1 : -.2;
   corps.rotation.z = peur ? Math.sin(t*25)*.03 : 0;
