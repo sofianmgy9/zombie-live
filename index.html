@@ -813,7 +813,13 @@ function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.spli
 const CLE_PANNEAU = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, '');
 const NTFY = `https://ntfy.sh/zombielive-${CLE_PANNEAU}`;
 let wsPanneauOk = false, panneauAnnonce = 0, dernierPoll = Math.floor(Date.now()/1000);
-function postePanneau(txt){ if (!CLE_PANNEAU) return; fetch(NTFY, { method:'POST', body:txt }).catch(() => {}); }
+function postePanneau(txt){ if (!CLE_PANNEAU) return; if (mq && mq.connected) return mq.publish('zombielive/' + CLE_PANNEAU, txt); fetch(NTFY, { method:'POST', body:txt }).catch(() => {}); }
+// 2e relais (MQTT public, sans limite stricte) : la télécommande envoie sur les deux, les doublons sont ignorés grâce à l'identifiant
+let mq = null;
+function ecouteMqtt(){ const sc = document.createElement('script'); sc.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+  sc.onload = () => { try { mq = window.mqtt.connect('wss://public.cloud.shiftr.io', { username:'public', password:'public', clientId:'jeu-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 4000 });
+    mq.on('connect', () => { mq.subscribe('zombielive/' + CLE_PANNEAU); panneauConnecte(); }); mq.on('message', (t, m) => commande(String(m))); } catch(e){ console.warn('mqtt', e); } };
+  document.head.appendChild(sc); }
 function ackPanneau(idc, cmd){ postePanneau(`ack|${idc}|${cmd}`); }
 function panneauConnecte(){ if (panneauAnnonce === 1) return; panneauAnnonce = 1; popup('info', '📱 TÉLÉCOMMANDE CONNECTÉE', 'le panneau du téléphone fonctionne ✓', 2500, '', 'tel', true); postePanneau('jeu|' + Math.random().toString(36).slice(2, 8)); }
 function ecoutePanneau(){ if (!CLE_PANNEAU) return; let ws; try { ws = new WebSocket(`wss://ntfy.sh/zombielive-${CLE_PANNEAU}/ws`); } catch(e){ return setTimeout(ecoutePanneau, 5000); }
@@ -821,10 +827,10 @@ function ecoutePanneau(){ if (!CLE_PANNEAU) return; let ws; try { ws = new WebSo
   ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') commande(m.message); } catch(_){} };
   ws.onclose = () => { wsPanneauOk = false; setTimeout(ecoutePanneau, 4000); }; }
 // secours si le websocket est bloqué (navigateur de Live Studio, pare-feu…) : on interroge toutes les 5 s
-async function pollPanneau(){ if (!wsPanneauOk){ try { const r = await fetch(`${NTFY}/json?poll=1&since=${dernierPoll}`); if (r.ok){ panneauConnecte();
+async function pollPanneau(){ if (!wsPanneauOk && !(mq && mq.connected)){ try { const r = await fetch(`${NTFY}/json?poll=1&since=${dernierPoll}`); if (r.ok){ panneauConnecte();
       for (const l of (await r.text()).split('\n')){ if (!l.trim()) continue; try { const m = JSON.parse(l); if (m.event === 'message'){ dernierPoll = Math.max(dernierPoll, m.time); commande(m.message); } } catch(_){} } } } catch(e){} }
   setTimeout(pollPanneau, 12000); }
-if (CLE_PANNEAU){ ecoutePanneau(); setTimeout(pollPanneau, 6000);
+if (CLE_PANNEAU){ ecoutePanneau(); ecouteMqtt(); setTimeout(pollPanneau, 15000);
   setTimeout(() => { if (!panneauAnnonce){ panneauAnnonce = 2; popup('alerte', '📱 TÉLÉCOMMANDE NON CONNECTÉE', 'pas d\'accès à ntfy.sh · tape les commandes dans le chat (!boss)', 6000, '', 'tel', true); } }, 15000); }
 try { const bc = new BroadcastChannel('zombie-live'); bc.onmessage = e => commande(e.data); } catch(e){}
 let nbRecus = 0;

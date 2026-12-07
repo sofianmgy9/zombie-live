@@ -34,10 +34,14 @@ button small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top
   <button class="violet" data-c="special">🦍 SPÉCIAUX<small>gros, coureurs, cracheur</small></button>
   <button class="bleu" data-c="plus">😈 HORDE +<small>plus de zombies</small></button>
   <button class="bleu" data-c="moins">😇 HORDE −<small>moins de zombies</small></button>
+  <button class="violet" data-c="surprise">🎲 SURPRISE<small>événement au hasard</small></button>
+  <button class="vert" data-c="clair">☀️ PLUS CLAIR<small>luminosité +</small></button>
+  <button class="gris" data-c="sombre">🌙 PLUS SOMBRE<small>luminosité −</small></button>
   <button class="gris" data-c="aube">☀️ FIN DE NUIT<small>tue tout, passe à l'aube</small></button>
   <button class="gris" data-c="reset" data-confirme="1">♻️ RECOMMENCER<small>nuit 1, tout à zéro</small></button>
 </div>
 <div id="etat">Prêt.</div>
+<div id="connexion" style="font-size:13px;opacity:.8;margin:-6px 0 10px">🟠 relais en connexion…</div>
 <div class="carte">
   <b>1. Adresse du jeu à mettre dans TikTok Live Studio</b> (une seule fois) :
   <code id="lienJeu"></code>
@@ -48,6 +52,7 @@ button small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top
   <code id="lienPanneau"></code>
   <button class="gris" id="nouvelle">🔑 Changer de clé secrète</button>
 </div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const P = new URLSearchParams(location.search);
 let cle = (P.get('cle') || localStorage.getItem('zombie-cle') || '').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -59,13 +64,25 @@ function maj(){ if (!cle) cle = nouvelleCle(); localStorage.setItem('zombie-cle'
 maj();
 const etat = document.getElementById('etat');
 let bc = null; try { bc = new BroadcastChannel('zombie-live'); } catch(e){}
+// relais 1 : MQTT public (principal) · relais 2 : ntfy.sh (secours)
+let mq = null, attente = new Map(), jeuVu = 0;
+function connecteMqtt(){ try { mq = mqtt.connect('wss://public.cloud.shiftr.io', { username:'public', password:'public', clientId:'tel-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 3000 });
+  mq.on('connect', () => { mq.subscribe('zombielive/' + cle); majConnexion(); }); mq.on('close', majConnexion);
+  mq.on('message', (t, m) => { const [k, id, cmd] = String(m).split('|');
+    if (k === 'jeu'){ jeuVu = Date.now(); majConnexion(); }
+    if (k === 'ack' && attente.has(id)){ jeuVu = Date.now(); etat.textContent = '✅ ' + attente.get(id) + ' : reçu par le jeu (' + new Date().toLocaleTimeString() + ')'; attente.delete(id); majConnexion(); } }); } catch(e){} }
+function majConnexion(){ const c = document.getElementById('connexion'); if (!c) return;
+  c.textContent = (mq && mq.connected ? '🟢 relais connecté' : '🟠 relais en connexion…') + (jeuVu ? ' · 🎮 jeu vu à ' + new Date(jeuVu).toLocaleTimeString() : ''); }
+if (window.mqtt) connecteMqtt();
 async function envoie(c, lib){
-  c = c + '|' + Math.random().toString(36).slice(2, 10);   // identifiant : la commande n'est jouée qu'une fois
+  const id = Math.random().toString(36).slice(2, 10); c = c + '|' + id;   // identifiant : la commande n'est jouée qu'une fois
   if (bc) bc.postMessage(c);
-  etat.textContent = '⏳ ' + lib + '…';
-  try { const r = await fetch('https://ntfy.sh/zombielive-' + cle, { method:'POST', body:c });
-    etat.textContent = r.ok ? '✅ ' + lib + ' envoyé (' + new Date().toLocaleTimeString() + ')' : '⚠️ refusé (' + r.status + ')'; }
-  catch(e){ etat.textContent = '⚠️ pas de connexion internet ?'; } }
+  attente.set(id, lib); etat.textContent = '⏳ ' + lib + '…';
+  let ok = false;
+  if (mq && mq.connected){ mq.publish('zombielive/' + cle, c); ok = true; etat.textContent = '📤 ' + lib + ' envoyé…'; }
+  try { const r = await fetch('https://ntfy.sh/zombielive-' + cle, { method:'POST', body:c }); ok = ok || r.ok; } catch(e){}
+  if (!ok) etat.textContent = '⚠️ envoi impossible : vérifie ta connexion internet (essaie en 4G)';
+  setTimeout(() => { if (attente.has(id)){ attente.delete(id); etat.textContent = '⚠️ ' + lib + ' envoyé, mais le jeu n\'a pas répondu : actualise la source du jeu dans LIVE Studio (adresse avec ?cle=' + cle + ')'; } }, 8000); }
 document.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
   const lib = b.firstChild.textContent.trim();
   if (b.dataset.confirme && !confirm('Tout remettre à zéro (nuit 1) ?')) return;
