@@ -104,7 +104,7 @@ canvas{display:block}
     <div class="carte ombre" id="cMaison"><h3>🏠 MAISON EN <span id="matMaison">BOIS</span> <b id="nMaison">0 / 10</b></h3><div class="barre" id="bMaison"><i></i></div><div class="petit" id="niv">prochain niveau : TÔLE</div><div class="petit" id="record">🏆 record : —</div></div>
     <div class="carte ombre" id="cTop"><h3>🏆 TOP SURVIVANTS</h3><ul id="top"><li>sois le 1er 🎁</li></ul></div>
   </div>
-  <div id="munitions"><div class="lab ombre">🔫 MUNITIONS <span id="nMun">0</span> · ❤️ 1 like = 2 balles</div><div class="barre" id="bMun"><i></i></div></div>
+  <div id="munitions"><div class="lab ombre">🔫 MUNITIONS <span id="nMun">0</span> · ❤️ 1 like = 4 balles</div><div class="barre" id="bMun"><i></i></div></div>
   <div id="boss"><div class="lab ombre">👹 BOSS <span id="nBoss">0 / 0</span> · ⏱ <span id="tBoss">60</span> s · 🔫 <span id="nMun2">0</span></div><div class="barre" id="bBoss"><i></i></div></div>
   <div id="regles">
     <div class="r like ombre" id="rLike">❤️ LIKE<small>munitions</small></div>
@@ -155,7 +155,7 @@ const MAISONS = [
 const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 800);
 const G = {
   nuit:1, phase:'nuit', aubeFin:0, aSpawn:0, spawnT:0,
-  pv:MAISONS[0].pv, munitions:60, maisonPts:0, niveau:0,
+  pv:MAISONS[0].pv, munitions:150, maisonPts:0, niveau:0,
   survivants:[],            // { nom, id, ava, kills, etat:'actif'|'reserve'|'mordu', i (slot) }
   pts:{}, abos:0, bossVaincus:0, kills:0, killsNuit:0,
 };
@@ -637,7 +637,7 @@ function onAbonne(nom, ava, id){
   sonCadeau(); particules(30, s.x, 1.5, s.z, [0xff2d6f,0xff7a3d,0xffffff], 4, 4);
   popup('abo', nom, '➕ abonné → 🔫 rejoint les survivants !', 2600, ava); dire('abo', false, 3000); majHud(); sauve();
 }
-function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = Math.min(999, G.munitions + n*2); points(nom, n*PTS.like); bossDegat(n);
+function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = Math.min(999, G.munitions + n*4); points(nom, n*PTS.like); bossDegat(n);
   if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
 const dernierChat = new Map(), dernierPartage = new Map();
 function onChat(nom, id){ const now = performance.now(); if (now - (dernierChat.get(id)||0) < 4000) return; dernierChat.set(id, now);
@@ -738,8 +738,8 @@ function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:
   popup('alerte', '🧟 ABDEL EST ATTRAPÉ…', `la nuit ${G.nuit} recommence. Abonnez-vous pour l'aider ➕`, 4500, '', 'attrape', true);
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
-  G.pv = M().pv; G.munitions = Math.max(G.munitions, 40); majPlanches(); demarreNuit(G.nuit, 4000); }
-function demarreNuit(n, retard=0){ G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((8 + 8*n) * facteurHorde() * Math.min(2.5, .7 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+  G.pv = M().pv; G.munitions = Math.max(G.munitions, 120); majPlanches(); demarreNuit(G.nuit, 4000); }
+function demarreNuit(n, retard=0){ G.munitions = Math.min(999, G.munitions + 50); G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((8 + 8*n) * facteurHorde() * Math.min(2.5, .7 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
   let mvp = null; for (const s of G.survivants) if ((s.killsNuit||0) > 0 && (!mvp || s.killsNuit > mvp.killsNuit)) mvp = s;
@@ -966,6 +966,8 @@ function boucle(now){
       if (Math.random() < .85){ if (c === boss) bossDegat(GR.deg); else { c.pv -= GR.deg; if (c.pv <= 0) tueZombie(c, s); } } }
     else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = rnd(2, 2.6); s.recul = 1; traceur(s.x, 1.05, s.z, c.x, c === boss ? 3 : 1.1, c.z); if (Math.random() < .3) sonClic(); // pistolet de secours sans balles
       if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, s); } } }
+  // ravitaillement automatique : quelques balles arrivent toutes seules quand la réserve est basse
+  G.munAcc = (G.munAcc || 0) + dt * (G.munitions < 30 ? 6 : 3); if (G.munAcc >= 1){ const k = G.munAcc | 0; G.munAcc -= k; if (G.munitions < 120){ G.munitions += k; hudSale = true; } }
   if (G.munitions <= 0 && cibles.length) dire('munitions', false, 25000);
   // Abdel tire au pistolet (sans munitions, lentement)
   anim.tir -= dt;
