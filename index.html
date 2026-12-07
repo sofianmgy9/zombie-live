@@ -59,7 +59,7 @@ canvas{display:block}
 #danger{position:absolute;top:600px;left:0;right:0;text-align:center;display:none}
 #danger div{display:inline-block;white-space:nowrap;font-size:46px;font-weight:900;padding:18px 40px;border-radius:34px;background:#e0002a;border:8px solid #fff;box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .3s infinite alternate}
 /* annonces */
-#pop{position:absolute;top:1190px;z-index:2;left:0;right:0;text-align:center}
+#pop{position:absolute;top:1430px;z-index:2;left:0;right:0;text-align:center}
 .pop{display:inline-flex;align-items:center;gap:22px;text-align:center;padding:18px 40px;border-radius:38px;font-weight:900;animation:boum .5s cubic-bezier(.2,1.6,.4,1);max-width:1030px}
 .pop .txt{min-width:0;max-width:930px}
 .pop .ava{width:108px;height:108px;flex:none;border-radius:50%;border:6px solid #fff;object-fit:cover;background:#123}
@@ -148,10 +148,11 @@ const scene = new THREE.Scene();
 const CIEL_NUIT = new THREE.Color(0x0b1622), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
 scene.background = CIEL_NUIT.clone();
 scene.fog = new THREE.FogExp2(0x0b1622, 0.011);
-const CAM = (P.get('cam')||'0,50,24,0,0,-2.4,40').split(',').map(Number);
+const CAM = (P.get('cam')||'0,46,22,0,0,-5,42').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
 function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', taille); taille();
+cam.position.set(CAM[0], CAM[1], CAM[2]); cam.lookAt(CAM[3], CAM[4], CAM[5]); cam.updateMatrixWorld();
 
 function texCanvas(w, h, dessin, rep){ const c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
@@ -248,11 +249,15 @@ const survCorps = new THREE.InstancedMesh(geoSurvCorps, matVC, MAX_ACTIFS), surv
 survCorps.count = survHaut.count = 0; survCorps.frustumCulled = survHaut.frustumCulled = false; scene.add(survCorps, survHaut);
 const COUL_T = [0xff4d6d,0x4dd2ff,0x7dff5a,0xffd84a,0xb07bff,0xff9a3d,0xffffff,0x3dffc8];
 // zombie : peau verte, bras tendus, yeux jaunes + vêtements déchirés colorés à part
-const geoZCorps = mergeGeometries([ boite(.24,.72,.26,-.15,.36,0,0x3a3d33), boite(.24,.72,.26,.15,.36,0,0x3a3d33), boite(.46,.46,.44,0,1.44,0,0x7bab5a),
-  boite(.1,.08,.04,-.11,1.5,.23,0xfff35a), boite(.1,.08,.04,.11,1.5,.23,0xfff35a), boite(.16,.16,.6,-.3,1.12,.3,0x7bab5a), boite(.16,.16,.6,.3,1.12,.3,0x7bab5a) ]);
+const geoZCorps = mergeGeometries([ boite(.24,.72,.26,-.15,.36,0,0x3a3d33), boite(.24,.72,.26,.15,.36,0,0x3a3d33), boite(.46,.46,.44,0,1.44,0,0x9be26a),
+  boite(.12,.1,.04,-.11,1.5,.23,0xffff80), boite(.12,.1,.04,.11,1.5,.23,0xffff80), boite(.16,.16,.6,-.3,1.12,.3,0x9be26a), boite(.16,.16,.6,.3,1.12,.3,0x9be26a) ]);
 const geoZHaut = mergeGeometries([ boite(.6,.56,.34,0,.98,0,0xffffff) ]);
 const zCorps = new THREE.InstancedMesh(geoZCorps, matVC, MAX_Z+1), zHaut = new THREE.InstancedMesh(geoZHaut, new THREE.MeshLambertMaterial(), MAX_Z+1);
 zCorps.count = zHaut.count = 0; zCorps.frustumCulled = zHaut.frustumCulled = false; scene.add(zCorps, zHaut);
+// halo rouge sous chaque zombie : on les repère tout de suite sur l'herbe sombre
+const lueurZ = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ map:texRond, color:0xff2a2a, transparent:true, opacity:.75, depthWrite:false, blending:THREE.AdditiveBlending, fog:false }), MAX_Z+1);
+lueurZ.count = 0; lueurZ.frustumCulled = false; lueurZ.renderOrder = 1; scene.add(lueurZ);
+const _o2 = new THREE.Object3D();
 const COUL_Z = [0x5a4a3a,0x4a5a6a,0x6a3a3a,0x55603a,0x44444c];
 
 // étiquettes de pseudo (sprites réutilisés)
@@ -496,11 +501,24 @@ function activeSurvivant(s){ s.etat = 'actif'; s.cd = rnd(0,.8); s.recul = 0; s.
 function renfortDepuisReserve(){ while (actifs().length < MAX_ACTIFS){ const r = G.survivants.filter(x => x.etat === 'reserve').pop(); if (!r) break; activeSurvivant(r); popup('info', r.nom, '🔁 revient défendre la maison', 1800); } }
 
 // ---------- zombies ----------
+// point du sol sous un point de l'écran (coordonnées du HUD 1080×1920)
+const _ray = new THREE.Raycaster(), _plan = new THREE.Plane(new THREE.Vector3(0,1,0), 0), _v2 = new THREE.Vector2(), _v3 = new THREE.Vector3();
+function pointSol(sx, sy){ _v2.set(sx/1080*2-1, 1-sy/1920*2); _ray.setFromCamera(_v2, cam); return _ray.ray.intersectPlane(_plan, _v3) ? { x:_v3.x, z:_v3.z } : null; }
+function lieuApparition(){
+  for (let essai=0; essai<12; essai++){
+    let p, sort = false;
+    if (Math.random() < .6){ p = pointSol(rnd(60, 1020), rnd(780, 1820)); sort = true; }          // ils sortent de terre, en plein écran
+    else { const g = Math.random() < .5; p = pointSol(g ? -40 : 1120, rnd(760, 1800)); }         // ils entrent par les bords
+    if (!p || Math.hypot(p.x, p.z) > 30) continue;
+    if (Math.max(Math.abs(p.x), Math.abs(p.z)) - B < 3.5) continue;
+    if (sort && mines.some(m => (m.x-p.x)**2 + (m.z-p.z)**2 < 4)) continue;
+    return { ...p, sort }; }
+  const a = Math.random()*Math.PI*2; return { x:Math.cos(a)*18, z:Math.sin(a)*18, sort:true }; }
 function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
-  let a = Math.random(); a = a < .5 ? rnd(-Math.PI*.85, -Math.PI*.15) : a < .9 ? (Math.random()<.5 ? rnd(-.4,.5) : rnd(Math.PI-.5, Math.PI+.4)) : rnd(Math.PI*.2, Math.PI*.8);   // surtout par le haut et les côtés
-  const r = rnd(22, 26), pvMax = opt.pv || (2 + Math.floor(G.nuit/2));
-  const z = { x: opt.x ?? Math.cos(a)*r, z: opt.z ?? Math.sin(a)*r, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0 };
+  const L = opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (2 + Math.floor(G.nuit/2));
+  const z = { x: L.x, z: L.z, sortie: L.sort ? 1.2 : 0, pv:pvMax, pvMax, v: (opt.v || (1.3 + .07*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0 };
   if (z.mordu){ z.etiq = etiquette(); texteEtiquette(z.etiq, '🧟 '+z.mordu.nom, 'rgba(110,40,160,.92)'); }
+  if (z.sortie){ particules(10, z.x, .2, z.z, [0x4a3826, 0x2b2016, 0x6a5440], 2.5, 3); if (Math.random() < .5) sonGrogne(); }
   zombies.push(z); return z; }
 function tueZombie(z, par, silence){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
   particules(14, z.x, 1, z.z, [0x7bab5a, 0x3a3d33, 0x999999], 4, 3);
@@ -687,6 +705,7 @@ function boucle(now){
   const a = actifs(), barrOK = G.pv > 0;
   let attaquent = 0;
   for (let i=zombies.length-1;i>=0;i--){ const z = zombies[i]; if (!zombies.includes(z)) continue;
+    if (z.sortie > 0){ z.sortie -= dt; z.rot = Math.atan2(-z.x, -z.z); continue; }
     let tx = 0, tz = 0, cible = null;
     const db = distBarr(z.x, z.z);
     if (!barrOK || db < -.3){ // dans la cour : vers le survivant le plus proche, sinon vers la maison
@@ -746,10 +765,12 @@ function boucle(now){
   // --- dessin des zombies ---
   let n = 0;
   for (const z of zombies){ const marche = Math.sin(t*6 + z.ph);
-    _o.position.set(z.x, Math.abs(marche)*.08, z.z); _o.rotation.set(0, z.rot || 0, marche*.08); _o.scale.setScalar(z.mordu ? 1.5 : 1.35); _o.updateMatrix();
+    const so = Math.max(0, z.sortie || 0);
+    _o.position.set(z.x, Math.abs(marche)*.08 - so*2.2, z.z); _o.rotation.set(so*.5, z.rot || 0, marche*.08); _o.scale.setScalar(z.mordu ? 1.7 : 1.55); _o.updateMatrix();
+    { _o2.position.set(z.x, .03, z.z); _o2.updateMatrix(); lueurZ.setMatrixAt(n, _o2.matrix); }
     zCorps.setMatrixAt(n, _o.matrix); zHaut.setMatrixAt(n, _o.matrix); zHaut.setColorAt(n, _c.setHex(z.coul)); n++;
-    if (z.etiq) z.etiq.sp.position.set(z.x, 3.3, z.z); }
-  zCorps.count = zHaut.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
+    if (z.etiq) z.etiq.sp.position.set(z.x, 3.7 - so*2.2, z.z); }
+  zCorps.count = zHaut.count = lueurZ.count = n; zCorps.instanceMatrix.needsUpdate = zHaut.instanceMatrix.needsUpdate = lueurZ.instanceMatrix.needsUpdate = true; if (zHaut.instanceColor) zHaut.instanceColor.needsUpdate = true;
   if (boss){ bossG.position.set(boss.x, 0, boss.z); bossG.rotation.set(0, Math.atan2(-boss.x, -boss.z), Math.sin(boss.ph)*.06); bossEtiq.position.set(boss.x, 8.6, boss.z); }
   // --- dessin des survivants ---
   n = 0;
