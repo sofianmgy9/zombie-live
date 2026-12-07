@@ -1042,6 +1042,7 @@ function boucle(now){
 }
 requestAnimationFrame(boucle);
 window.__traite = traite; window.__pts = () => G.pts; window.__cmd = commande;
+window.__jeu = { G, actifs, verifGrade, majCouronne, frappeAerienne, grandEcran, setRalenti: v => { ralenti = v; } };
 window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length, pv: Math.round(G.pv), phase: G.phase, nuit: G.nuit, boss: boss ? Math.round(boss.pv) : 0, mun: G.munitions, mordus: G.survivants.filter(x=>x.etat==='mordu').length, reserve: G.survivants.filter(x=>x.etat==='reserve').length, niveau: G.niveau });
 </script>
 </body>
