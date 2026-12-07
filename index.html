@@ -145,12 +145,16 @@ const B = 6.3;                 // demi-côté de la barricade (carré)
 const RS = 5.0;                // demi-côté du carré où se tiennent les survivants
 const HM = 2.8;                // demi-côté de la maison
 const MAX_ACTIFS = 20, MAX_Z = 120;
-const MAISONS = [
-  { nom:'BOIS',  c:0x8a5a2b, pv:80,  rep:6, pts:0 },
-  { nom:'TÔLE',  c:0x8c9aa8, pv:90,  rep:8, pts:15 },
-  { nom:'BÉTON', c:0xb8b4aa, pv:130, rep:10, pts:40 },
-  { nom:'ACIER', c:0x4f5d6e, pv:180, rep:13, pts:80 },
-  { nom:'LASER', c:0x39e6ff, pv:240, rep:16, pts:140, e:0x1aa8ff },
+const MAISONS = [   // h = hauteur des planches, ep = épaisseur : la barricade grandit à chaque niveau
+  { nom:'BOIS',            c:0x8a5a2b, pv:80,  rep:6,  pts:0,   h:1,    ep:1 },
+  { nom:'BOIS RENFORCÉ',   c:0x6b4220, pv:90,  rep:7,  pts:6,   h:1.15, ep:1.3 },
+  { nom:'TÔLE',            c:0x8c9aa8, pv:100, rep:8,  pts:15,  h:1.25, ep:1.3 },
+  { nom:'TÔLE RIVETÉE',    c:0x6f8296, pv:115, rep:9,  pts:28,  h:1.35, ep:1.6 },
+  { nom:'BÉTON',           c:0xb8b4aa, pv:135, rep:10, pts:45,  h:1.45, ep:2 },
+  { nom:'BÉTON ARMÉ',      c:0x9a968c, pv:160, rep:12, pts:65,  h:1.6,  ep:2.4 },
+  { nom:'ACIER',           c:0x4f5d6e, pv:190, rep:13, pts:90,  h:1.7,  ep:2.4 },
+  { nom:'ACIER BLINDÉ',    c:0x2f3a48, pv:220, rep:15, pts:120, h:1.85, ep:2.8, e:0x402000 },
+  { nom:'LASER',           c:0x39e6ff, pv:260, rep:17, pts:160, h:2,    ep:1.6, e:0x1aa8ff },
 ];
 const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 800);
 const G = {
@@ -270,7 +274,7 @@ for (let i=0;i<NPL;i++){ const cote = Math.floor(i/10), k = i%10, u = (k - 4.5)/
   const [x,z,ry] = cote===0 ? [u,B,0] : cote===1 ? [u,-B,0] : cote===2 ? [B,u,Math.PI/2] : [-B,u,Math.PI/2];
   posPl.push({ x, z, ry, tilt:rnd(-.12,.12) }); }
 function majPlanches(){ const n = Math.ceil(G.pv / M().pv * NPL); const vis = new Set(ordrePl.slice(NPL-n));
-  let j = 0; for (let i=0;i<NPL;i++){ if (!vis.has(i)) continue; const p = posPl[i]; _o.position.set(p.x,0,p.z); _o.rotation.set(0,p.ry,p.tilt); _o.scale.setScalar(1); _o.updateMatrix(); planches.setMatrixAt(j++, _o.matrix); }
+  let j = 0; for (let i=0;i<NPL;i++){ if (!vis.has(i)) continue; const p = posPl[i]; _o.position.set(p.x,0,p.z); _o.rotation.set(0,p.ry,p.tilt); _o.scale.set(1, M().h || 1, M().ep || 1); _o.updateMatrix(); planches.setMatrixAt(j++, _o.matrix); }
   planches.count = j; planches.instanceMatrix.needsUpdate = true; }
 function majMatMaison(){ matPl.color.setHex(M().c); matPl.emissive.setHex(M().e || 0); matPl.emissiveIntensity = M().e ? .8 : 0; }
 
@@ -513,7 +517,7 @@ function dessineHud(){
     ecrit('cBoss', bTxt, 'innerHTML'); ecrit('cSurp', sTxt, 'innerHTML');
     ecrit('cBoss', !boss && prochainBoss - n < 30000 ? 'bientot' : '', 'className'); ecrit('cSurp', !surprise && prochaineSurprise - n < 20000 ? 'bientot' : '', 'className'); }
   ecrit('matMaison', M().nom); ecrit('record', `🏆 record : nuit ${Math.max(REC.nuit, G.nuit-1) || '—'} · 💀 ${G.kills} tués ce live`);
-  if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `${G.maisonPts} / ${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `prochain niveau : ${MAISONS[G.niveau+1].nom} · abos + cadeaux`); }
+  if (G.niveau < MAISONS.length-1){ const a = M().pts, b = MAISONS[G.niveau+1].pts; ecrit('nMaison', `${G.maisonPts} / ${b}`); largeur('bMaison', (G.maisonPts-a)/(b-a)*100); ecrit('niv', `niveau ${G.niveau+1}/${MAISONS.length} → ${MAISONS[G.niveau+1].nom} · abos, cadeaux, kills`); }
   else { ecrit('nMaison', 'MAX'); largeur('bMaison', 100); ecrit('niv', 'maison au niveau MAX ⚡'); }
   ecrit('nMun', String(G.munitions)); ecrit('nMun2', String(G.munitions)); largeur('bMun', G.munitions/300*100);
   ecrit('munitions', G.munitions <= 0 ? 'vide' : '', 'className');
@@ -593,7 +597,7 @@ function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
 function tueZombie(z, par, silence){ const i = zombies.indexOf(z); if (i < 0) return; zombies.splice(i, 1);
   particules(14, z.x, 1, z.z, [0x7bab5a, 0x3a3d33, 0x999999], 4, 3);
   if (z.etiq) rendEtiquette(z.etiq);
-  if (!silence){ G.kills++; G.killsNuit++; if (G.kills % 50 === 0) palierKills(G.kills); }
+  if (!silence){ G.kills++; G.killsNuit++; if (G.kills % 10 === 0) gagnePts(1); if (G.kills % 50 === 0) palierKills(G.kills); }
   if (par){ par.kills = (par.kills||0) + 1; par.killsNuit = (par.killsNuit||0) + 1; points(par.nom, PTS.kill); if (par.etat) verifGrade(par); }
   if (z.dore && !silence) zombieDoreTue(z, par);
   if (!silence) avanceObjectif();
@@ -633,7 +637,7 @@ function onAbonne(nom, ava, id){
   pulseRegle('rAbo'); G.abos++;
   let s = G.survivants.find(x => x.id === id);
   if (!s){ s = { nom, id, ava, kills:0, etat:'reserve' }; G.survivants.push(s); }
-  activeSurvivant(s); points(nom, PTS.abo); gagnePts(1); bossDegat(30);
+  activeSurvivant(s); points(nom, PTS.abo); gagnePts(3); bossDegat(30);
   sonCadeau(); particules(30, s.x, 1.5, s.z, [0xff2d6f,0xff7a3d,0xffffff], 4, 4);
   popup('abo', nom, '➕ abonné → 🔫 rejoint les survivants !', 2600, ava); dire('abo', false, 3000); majHud(); sauve();
 }
@@ -641,7 +645,7 @@ function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillar
   if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
 const dernierChat = new Map(), dernierPartage = new Map();
 function onChat(nom, id){ const now = performance.now(); if (now - (dernierChat.get(id)||0) < 2500) return; dernierChat.set(id, now);
-  pulseRegle('rChat'); points(nom, PTS.chat); bossDegat(5); lanceNom(nom);
+  pulseRegle('rChat'); points(nom, PTS.chat); G.nbComs = (G.nbComs||0) + 1; if (G.nbComs % 8 === 0) gagnePts(1); bossDegat(5); lanceNom(nom);
   if (surprise?.type === 'eclairs'){ const cibles = zombies.filter(z => !z.sortie && !z.dore); if (cibles.length){ const z = au(cibles); setTimeout(() => { if (zombies.includes(z)){ eclairSur(z); points(nom, PTS.kill); } }, 700); } }
   setTimeout(() => { G.pv = Math.min(M().pv, G.pv + M().rep); majPlanches(); sonMarteau(); majHud(); }, 1100);
   if (Math.random() < .08) dire('planche', false, 30000); }
@@ -893,7 +897,7 @@ function restaure(){
   if (P.has('reset')) { try { localStorage.removeItem(CLE); } catch(e){} return; }
   if (!PERSIST) return; let d; try { d = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch(e){}
   if (!d || Date.now() - d.t > 6*3600e3) return;
-  Object.assign(G, { nuit:d.nuit||1, munitions:d.munitions??60, maisonPts:d.maisonPts||0, niveau:d.niveau||0, abos:d.abos||0, bossVaincus:d.bossVaincus||0, kills:d.kills||0, ...(d.obj ? {} : {}), pts:d.pts||{} });
+  Object.assign(G, { nuit:d.nuit||1, munitions:d.munitions??60, maisonPts:d.maisonPts||0, niveau:Math.max(0, MAISONS.findLastIndex(m => (d.maisonPts||0) >= m.pts)), abos:d.abos||0, bossVaincus:d.bossVaincus||0, kills:d.kills||0, ...(d.obj ? {} : {}), pts:d.pts||{} });
   G.pv = Math.min(M().pv, Math.max(M().pv*.5, d.pv||0));
   if (d.obj) OBJ = { ...OBJ, ...d.obj };
   (d.suivis||[]).forEach(x => suivis.add(x));
