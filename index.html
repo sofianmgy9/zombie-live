@@ -620,11 +620,27 @@ function traite(ev, d){
   const social = ev === 'social' ? String(d?.displayType || d?.label || '') : '';
   if (ev === 'follow' || /follow/i.test(social)) { const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d), id); }
   else if (ev === 'share' || /share/i.test(social)) onPartage(nomDe(d), idDe(d));
-  else if (ev === 'gift') { if (d?.giftType === 1 && d?.repeatEnd === false) return; const n = (d?.repeatCount || 1), dia = (d?.diamondCount || 1) * n; onCadeau(nomDe(d), `${n>1? n+'× ':''}${d?.giftName || 'cadeau'}`, dia, avaDe(d)); }
+  else if (ev === 'gift') cadeauRecu(d);
   else if (ev === 'subscribe') onCadeau(nomDe(d), '⭐ SUPER FAN', 100, avaDe(d));
   else if (ev === 'like') onLikes(nomDe(d), d?.likeCount || 1);
   else if (ev === 'chat') onChat(nomDe(d), idDe(d));
 }
+// cadeaux : TikFinity renvoie plusieurs fois le même cadeau pendant un combo (x1, x2, x3…) et parfois en double.
+// On ne compte que ce qui est nouveau, une seule fois.
+const cadeauxVus = new Set(), combos = new Map();
+function cadeauRecu(d){
+  const mid = d?.msgId || d?.messageId || d?.eventId; if (mid){ if (cadeauxVus.has(mid)) return; cadeauxVus.add(mid); if (cadeauxVus.size > 3000) cadeauxVus.clear(); }
+  const cle = idDe(d) + '|' + (d?.giftId ?? d?.giftName ?? '?'), n = Math.max(1, +d?.repeatCount || 1);
+  let c = combos.get(cle); if (!c){ c = { compte:0, t:0, timer:0, attente:null }; combos.set(cle, c); }
+  clearTimeout(c.timer);
+  const enCours = d?.giftType === 1 && (d?.repeatEnd === false || d?.repeatEnd === 0);
+  if (enCours){ c.attente = { d, n }; c.timer = setTimeout(() => finCombo(c), 4000); return; }   // on attend la fin du combo
+  c.attente = { d, n }; finCombo(c);
+}
+function finCombo(c){ const a = c.attente; c.attente = null; if (!a) return; const now = performance.now();
+  const delta = a.n > c.compte ? a.n - c.compte : (a.n === c.compte && now - c.t < 15000 ? 0 : a.n);
+  c.compte = a.n; c.t = now; if (delta <= 0) return;
+  const d = a.d; onCadeau(nomDe(d), `${delta>1 ? delta+'× ' : ''}${d?.giftName || 'cadeau'}`, (d?.diamondCount || 1) * delta, avaDe(d)); }
 let nbRecus = 0;
 function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
   ws.onopen = () => { etat.textContent = 'TikFinity : connecté ✓'; etat.style.borderColor = '#3dff8a'; };
@@ -825,6 +841,7 @@ function boucle(now){
   requestAnimationFrame(boucle);
 }
 requestAnimationFrame(boucle);
+window.__traite = traite; window.__pts = () => G.pts;
 window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length, pv: Math.round(G.pv), phase: G.phase, nuit: G.nuit, boss: boss ? Math.round(boss.pv) : 0, mun: G.munitions, mordus: G.survivants.filter(x=>x.etat==='mordu').length, reserve: G.survivants.filter(x=>x.etat==='reserve').length, niveau: G.niveau });
 </script>
 </body>
