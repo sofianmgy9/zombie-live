@@ -146,11 +146,11 @@ const RS = 5.0;                // demi-côté du carré où se tiennent les surv
 const HM = 2.8;                // demi-côté de la maison
 const MAX_ACTIFS = 20, MAX_Z = 120;
 const MAISONS = [
-  { nom:'BOIS',  c:0x8a5a2b, pv:80,  rep:3, pts:0 },
-  { nom:'TÔLE',  c:0x8c9aa8, pv:90,  rep:4, pts:15 },
-  { nom:'BÉTON', c:0xb8b4aa, pv:130, rep:5, pts:40 },
-  { nom:'ACIER', c:0x4f5d6e, pv:180, rep:6, pts:80 },
-  { nom:'LASER', c:0x39e6ff, pv:240, rep:8, pts:140, e:0x1aa8ff },
+  { nom:'BOIS',  c:0x8a5a2b, pv:80,  rep:6, pts:0 },
+  { nom:'TÔLE',  c:0x8c9aa8, pv:90,  rep:8, pts:15 },
+  { nom:'BÉTON', c:0xb8b4aa, pv:130, rep:10, pts:40 },
+  { nom:'ACIER', c:0x4f5d6e, pv:180, rep:13, pts:80 },
+  { nom:'LASER', c:0x39e6ff, pv:240, rep:16, pts:140, e:0x1aa8ff },
 ];
 const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 800);
 const G = {
@@ -640,7 +640,7 @@ function onAbonne(nom, ava, id){
 function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = Math.min(999, G.munitions + n*4); points(nom, n*PTS.like); bossDegat(n);
   if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
 const dernierChat = new Map(), dernierPartage = new Map();
-function onChat(nom, id){ const now = performance.now(); if (now - (dernierChat.get(id)||0) < 4000) return; dernierChat.set(id, now);
+function onChat(nom, id){ const now = performance.now(); if (now - (dernierChat.get(id)||0) < 2500) return; dernierChat.set(id, now);
   pulseRegle('rChat'); points(nom, PTS.chat); bossDegat(5); lanceNom(nom);
   if (surprise?.type === 'eclairs'){ const cibles = zombies.filter(z => !z.sortie && !z.dore); if (cibles.length){ const z = au(cibles); setTimeout(() => { if (zombies.includes(z)){ eclairSur(z); points(nom, PTS.kill); } }, 700); } }
   setTimeout(() => { G.pv = Math.min(M().pv, G.pv + M().rep); majPlanches(); sonMarteau(); majHud(); }, 1100);
@@ -966,6 +966,8 @@ function boucle(now){
       if (Math.random() < .85){ if (c === boss) bossDegat(GR.deg); else { c.pv -= GR.deg; if (c.pv <= 0) tueZombie(c, s); } } }
     else if (c && s.cd <= 0 && G.munitions <= 0){ s.cd = rnd(2, 2.6); s.recul = 1; traceur(s.x, 1.05, s.z, c.x, c === boss ? 3 : 1.1, c.z); if (Math.random() < .3) sonClic(); // pistolet de secours sans balles
       if (c === boss) bossDegat(1); else { c.pv -= 1; if (c.pv <= 0) tueZombie(c, s); } } }
+  // la barricade se répare toute seule (plus vite quand elle est très abîmée)
+  if (G.pv < M().pv){ G.pvAcc = (G.pvAcc || 0) + dt * M().pv * (G.pv < M().pv*.3 ? .035 : .02); if (G.pvAcc >= 1){ const k = G.pvAcc | 0; G.pvAcc -= k; G.pv = Math.min(M().pv, G.pv + k); majPlanches(); hudSale = true; } }
   // ravitaillement automatique : quelques balles arrivent toutes seules quand la réserve est basse
   G.munAcc = (G.munAcc || 0) + dt * (G.munitions < 30 ? 6 : 3); if (G.munAcc >= 1){ const k = G.munAcc | 0; G.munAcc -= k; if (G.munitions < 120){ G.munitions += k; hudSale = true; } }
   if (G.munitions <= 0 && cibles.length) dire('munitions', false, 25000);
