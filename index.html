@@ -616,8 +616,8 @@ function lieuApparition(){
     return { ...p, sort }; }
   return { x:rnd(-W*.6, W*.6), z:rnd(-14, -6), sort:true }; }
 function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
-  const L = opt.pres ? { x: Math.max(-largeurVue()*.92, Math.min(largeurVue()*.92, opt.pres.x + rnd(-2.2, 2.2))), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (1 + Math.floor(G.nuit/6));
-  const z = { x: L.x, z: L.z, sortie: L.sort ? 1.8 : 0, pv:pvMax, pvMax, v: (opt.v || (.95 + .04*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0, type:'normal', taille:1.8, lueur:0xff2a2a, coup:1 };
+  const L = opt.pres ? { x: Math.max(-largeurVue()*.92, Math.min(largeurVue()*.92, opt.pres.x + rnd(-2.2, 2.2))), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (1 + Math.floor(nD()/6));
+  const z = { x: L.x, z: L.z, sortie: L.sort ? 1.8 : 0, pv:pvMax, pvMax, v: (opt.v || (.95 + .04*nD())) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0, type:'normal', taille:1.8, lueur:0xff2a2a, coup:1 };
   if (!opt.mordu){ const r = Math.random(), type = opt.type || (G.nuit >= 5 && r < .1 ? 'cracheur' : G.nuit >= 4 && r < .2 ? 'gros' : G.nuit >= 3 && r < .42 ? 'coureur' : 'normal');
     const T = TYPES_Z[type]; if (T){ z.type = type; z.v *= T.v; z.pv = z.pvMax = Math.max(1, Math.round(pvMax*T.pv)); z.taille = T.taille; z.coul = T.coul; z.lueur = T.lueur; z.coup = T.coup;
       if (T.voix && G.phase === 'nuit'){ dire(T.voix, false, 90000); if (!vuTypes.has(type+G.nuit)){ vuTypes.add(type+G.nuit); popup('alerte', T.titre, T.txt, 2600, '', 'type-'+type); } } } }
@@ -783,7 +783,9 @@ function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 120); majPlanches(); demarreNuit(G.nuit, 4000); }
-function demarreNuit(n, retard=0){ G.munitions = G.munitions + 50; G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((16 + 10*n) * facteurHorde() * Math.min(2.5, .8 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+// difficulté : monte normalement jusqu'à la nuit 10, puis 4x plus lentement (nuit 20 ≈ nuit 12,5)
+function nD(n = G.nuit){ return n <= 10 ? n : 10 + (n - 10) * .25; }
+function demarreNuit(n, retard=0){ G.munitions = G.munitions + 50; G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((16 + 10*nD(n)) * facteurHorde() * Math.min(2.5, .8 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
   let mvp = null; for (const s of G.survivants) if ((s.killsNuit||0) > 0 && (!mvp || s.killsNuit > mvp.killsNuit)) mvp = s;
@@ -842,6 +844,7 @@ function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.spli
   if (c === 'boss'){ if (boss) return; if (G.phase !== 'nuit') demarreNuit(G.nuit + 1); lanceBoss(); }
   else if (c === 'frappe'){ grandEcran('ABDEL', '', '🎁 cadeau du streamer', '✈️ FRAPPE AÉRIENNE !', 2400); setTimeout(() => frappeAerienne('Abdel'), 1000); dire('frappe', true); }
   else if (c === 'repare'){ G.pv = M().pv; majPlanches(); sonMarteau(); popup('info', '🔨 BARRICADE RÉPARÉE', 'cadeau du streamer 🙏', 2000, '', 'repare', true); }
+  else if (c === 'munitions100k'){ G.munitions += 100000; sonCadeau(); popup('mega', '🔫 +100 000 MUNITIONS', 'pluie de balles 🔥', 2500, '', 'mun', true); }
   else if (c === 'munitions'){ G.munitions = G.munitions + 200; sonClic(); popup('info', '🔫 +200 MUNITIONS', 'cadeau du streamer 🙏', 2000, '', 'mun', true); }
   else if (c === 'grenade'){ for (let i=0;i<3;i++) setTimeout(() => grenade('Abdel'), i*300); }
   else if (c === 'aube'){ for (const z of [...zombies]) tueZombie(z, null, true); G.aSpawn = 0; if (boss) finBoss(true); }
@@ -969,9 +972,9 @@ function boucle(now){
   if (G.phase === 'nuit'){
     // sécurité : en fin de nuit, 1 ou 2 zombies isolés depuis 20 s s'effondrent (la nuit ne reste jamais bloquée)
     if (G.phase === 'nuit' && G.aSpawn === 0 && !boss && zombies.length > 0 && zombies.length <= 2){ G.resteT = (G.resteT || 0) + dt; if (G.resteT > 20){ G.resteT = 0; for (const z of [...zombies]) tueZombie(z); } } else G.resteT = 0;
-    if (G.aSpawn > 0 && now > G.spawnT){ const grp = Math.min(G.aSpawn, 1 + Math.floor(rnd(0, 2 + G.nuit/3 + actifs().length/8)), 6); let base = null;
+    if (G.aSpawn > 0 && now > G.spawnT){ const grp = Math.min(G.aSpawn, 1 + Math.floor(rnd(0, 2 + nD()/3 + actifs().length/8)), 6); let base = null;
       for (let k=0;k<grp;k++){ const z = creeZombie(base ? { pres: base } : {}); if (z){ G.aSpawn--; if (!base) base = z; } }   // ils arrivent en groupe
-      G.spawnT = now + .4 * grp * Math.max(250, 1000 - 50*G.nuit) / (Math.sqrt(facteurHorde()) * Math.min(3.2, .7 + actifs().length/7)) * rnd(.7,1.3); }
+      G.spawnT = now + .4 * grp * Math.max(250, 1000 - 50*nD()) / (Math.sqrt(facteurHorde()) * Math.min(3.2, .7 + actifs().length/7)) * rnd(.7,1.3); }
     if (zombies.length > 35) dire('debout', false, 45000);
     if (!surprise && !boss && SURPRISE_MIN > 0 && now > prochaineSurprise){ lanceSurprise(); prochaineSurprise = now + rnd(.85, 1.15)*SURPRISE_MIN*60000; }
     if (G.aSpawn <= 0 && zombies.length === 0 && !boss) aube();
