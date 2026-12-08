@@ -18,50 +18,50 @@ canvas{display:block}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes boum{from{transform:scale(.2);opacity:0}}
 /* état de la barricade */
-#menace{position:absolute;top:186px;left:30px;right:30px;padding:6px 22px 10px;border-radius:26px;background:rgba(20,30,10,.84);border:6px solid var(--vert);box-shadow:0 0 40px rgba(125,255,90,.35)}
+#menace{position:absolute;top:186px;left:30px;right:30px;padding:6px 22px 10px;border-radius:26px;background:linear-gradient(180deg,#3aa856,#23803e);border:6px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.25),0 0 30px rgba(255,255,255,.25)}
 #menace .titre{display:flex;align-items:baseline;justify-content:space-between;font-weight:900;white-space:nowrap}
 #lNuit{font-size:31px}
 #nPv{font-size:44px;line-height:1}
-.piste{position:relative;height:30px;margin-top:4px;border-radius:20px;background:rgba(0,0,0,.6);border:3px solid #fff;overflow:hidden}
+.piste{position:relative;height:30px;margin-top:4px;border-radius:20px;background:rgba(0,0,0,.3);border:3px solid #fff;overflow:hidden}
 .piste i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#8a5a2b,#e0b070);transition:width .3s}
 .piste span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
 #menace.danger{border-color:#fff;background:rgba(200,0,30,.92);box-shadow:0 0 70px rgba(255,0,40,.9);animation:clign .35s infinite alternate}
 #menace.danger .piste i{background:linear-gradient(90deg,#ff3b5c,#ffb0b0)}
 /* ligne compacte : maison · munitions · objectif · comptes à rebours */
 #ligne{position:absolute;top:290px;left:30px;right:30px;display:grid;grid-template-columns:1.2fr 1fr 1fr 1.15fr;gap:10px}
-#ligne>div{padding:6px 12px 8px;border-radius:20px;background:rgba(5,12,8,.62);border:4px solid rgba(255,255,255,.8);min-width:0}
+#ligne>div{padding:6px 12px 8px;border-radius:20px;background:linear-gradient(180deg,#4a8fe0,#2f6fc4);border:4px solid #fff;min-width:0;box-shadow:0 5px 0 rgba(0,0,0,.22)}
 #ligne .lab{font-size:26px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ligne .mini{font-size:17px;font-weight:700;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cache{display:none}
-.barre{margin-top:5px;height:16px;border-radius:10px;background:rgba(0,0,0,.55);overflow:hidden;border:2px solid #fff}
+.barre{margin-top:5px;height:16px;border-radius:10px;background:rgba(0,0,0,.3);overflow:hidden;border:2px solid #fff}
 .barre i{display:block;height:100%;width:0;transition:width .5s}
-#cMaison{border-color:#ffd9a8!important}
+#cMaison{background:linear-gradient(180deg,#d9904a,#b8702e)!important}
 #bMaison i{background:linear-gradient(90deg,#c9a06a,#ffe0a8)}
-#munitions{border-color:var(--or)!important;background:rgba(60,40,0,.7)!important}
+#munitions{background:linear-gradient(180deg,#f2b632,#d28f12)!important}
 #bMun i{background:linear-gradient(90deg,#ffb800,#fff3a8)}
 #munitions.vide{background:rgba(140,0,20,.9)!important;border-color:#fff!important;animation:pulse .6s infinite}
-#objectif{border-color:#7dff5a!important}
+#objectif{background:linear-gradient(180deg,#9a5ae0,#7438c0)!important}
 #bObj i{background:linear-gradient(90deg,#3dff8a,#d4ff5a)}
-#compte{display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:22px;font-weight:900;white-space:nowrap}
+#compte{background:linear-gradient(180deg,#e0506a,#c0304a)!important;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:22px;font-weight:900;white-space:nowrap}
 #compte b{float:right;font-variant-numeric:tabular-nums}
-#compte .bientot{color:#ff5a6e;animation:clign .35s infinite alternate}
+#compte .bientot{color:#fff36a;animation:clign .35s infinite alternate}
 #boss{position:absolute;top:384px;left:30px;right:30px;display:none;padding:6px 20px 8px;border-radius:24px;background:rgba(110,0,10,.92);border:5px solid #fff;box-shadow:0 0 50px rgba(255,0,40,.8)}
 #boss .lab{font-size:28px;font-weight:900;white-space:nowrap}
 #bBoss{height:18px}#bBoss i{background:linear-gradient(90deg,#ff2040,#ff9a9a)}
 /* le rempart : une case par défenseur, avec sa photo */
-#rempart{position:absolute;left:0;right:0;top:1318px;bottom:0;padding:10px 24px 0;background:linear-gradient(180deg,rgba(70,58,46,.0),rgba(60,50,40,.55) 40px),repeating-linear-gradient(0deg,transparent 0 58px,rgba(0,0,0,.22) 58px 62px)}
-#rTitre{text-align:center;font-size:24px;font-weight:900;margin-bottom:8px;white-space:nowrap}#rTitre span{color:var(--or)}
-#defs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 12px}
+#rempart{position:absolute;left:0;right:0;top:1318px;bottom:0;padding:10px 24px 0;background:repeating-linear-gradient(0deg,transparent 0 58px,rgba(120,90,50,.35) 58px 62px),linear-gradient(180deg,#e6d3ac,#cdb487);border-top:8px solid #b89a6a;box-shadow:inset 0 10px 0 rgba(255,255,255,.35)}
+#rTitre{display:table;margin:0 auto 8px;padding:4px 18px;border-radius:16px;background:#7a4a1e;font-size:24px;font-weight:900;white-space:nowrap}#rTitre span{color:var(--or)}
+#defs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 12px}
 .def{display:flex;flex-direction:column;align-items:center;min-width:0}
-.def .av{position:relative;width:100px;height:100px;border-radius:50%;border:6px solid #fff;background:#2a3340;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900}
+.def .av{position:relative;width:92px;height:92px;border-radius:50%;border:6px solid #fff;background:linear-gradient(160deg,#5aa0f0,#3070c8);overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900}
 .def .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .def .k{position:absolute;left:-6px;top:-6px;min-width:38px;height:38px;padding:0 6px;border-radius:19px;background:#111;border:3px solid #fff;font-size:21px;line-height:32px;text-align:center;z-index:2}
 .def .wrap{position:relative}
-.def .nm{margin-top:4px;max-width:100%;padding:2px 10px;border-radius:14px;background:rgba(0,0,0,.72);font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.def .nm{margin-top:4px;max-width:100%;padding:2px 10px;border-radius:14px;background:#3a5a8a;font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .def.abo .av{border-color:var(--or)}.def.abo .nm{background:rgba(120,80,0,.92)}
 .def.roi .av{border-color:#ffd84a;box-shadow:0 0 26px #ffd84a}
 .def .cou{position:absolute;right:-8px;top:-12px;font-size:36px;z-index:2}
-#attente{margin-top:8px;font-size:22px;font-weight:800;opacity:.9;text-align:center}
+#attente{margin-top:8px;font-size:24px;font-weight:900;text-align:center;color:#5a3a12;text-shadow:none}
 /* les 4 façons d'aider : une seule ligne fine */
 #regles{position:absolute;top:388px;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .r{padding:5px 4px 6px;border-radius:16px;border:3px solid #fff;text-align:center;font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden}
@@ -192,13 +192,13 @@ rendu.setPixelRatio(LITE ? .75 : 1);
 rendu.toneMapping = THREE.ACESFilmicToneMapping;
 // luminosité réglable : ?lum=1.2 ou boutons ☀️ du panneau (mémorisée)
 let LUM = +(P.get('lum') || localStorage.getItem('zombie-live-lum') || 1); LUM = Math.max(.6, Math.min(2, LUM || 1));
-function appliqueLum(){ rendu.toneMappingExposure = 1.4 * LUM; }
+function appliqueLum(){ rendu.toneMappingExposure = 1.05 * LUM; }
 appliqueLum();
 $('scene').appendChild(rendu.domElement);
 const scene = new THREE.Scene();
-const CIEL_NUIT = new THREE.Color(0x1c2c40), CIEL_AUBE = new THREE.Color(0x4a5a7a), CIEL_BOSS = new THREE.Color(0x3a0610);
+const CIEL_NUIT = new THREE.Color(0xf0a868), CIEL_AUBE = new THREE.Color(0xffd890), CIEL_BOSS = new THREE.Color(0x8a1a2a);
 scene.background = CIEL_NUIT.clone();
-scene.fog = new THREE.FogExp2(0x1c2c40, 0.006);
+scene.fog = new THREE.FogExp2(0xf0a868, 0.009);
 const CAM = (P.get('cam')||'0,26,22,0,0,-7,50').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(CAM[6], 9/16, 0.5, 200);
 function taille(){ rendu.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
@@ -210,17 +210,17 @@ function texCanvas(w, h, dessin, rep){ const c = document.createElement('canvas'
 const texRond = texCanvas(128,128,(g,w)=>{ const d = g.createRadialGradient(64,64,0,64,64,64); d.addColorStop(0,'rgba(255,255,255,1)'); d.addColorStop(.35,'rgba(255,255,255,.55)'); d.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=d; g.fillRect(0,0,w,w); });
 
 // ---------- lumières ----------
-const hemi = new THREE.HemisphereLight(0xa8c4ee, 0x46502c, 2.6); scene.add(hemi);
-const lune = new THREE.DirectionalLight(0xdfeaff, 2.6); lune.position.set(-20, 40, -15); scene.add(lune);
+const hemi = new THREE.HemisphereLight(0xfff0d8, 0x6a7a40, 2.6); scene.add(hemi);
+const lune = new THREE.DirectionalLight(0xffe2b0, 2.8); lune.position.set(-20, 40, -15); scene.add(lune);
 const porche = new THREE.PointLight(0xffb060, 90, 28, 1.5); porche.position.set(0, 4.5, 0); scene.add(porche);
 const eclairL = new THREE.DirectionalLight(0xffffff, 0); eclairL.position.set(10, 40, 10); scene.add(eclairL);
 
 // ---------- sol, chemins, décor ----------
-const texSol = texCanvas(512, 512, (g,w,h)=>{ g.fillStyle = '#2b3a1f'; g.fillRect(0,0,w,h);
-  for (let i=0;i<5000;i++){ const v = Math.random(); g.fillStyle = v<.5 ? 'rgba(60,85,35,.5)' : v<.8 ? 'rgba(20,30,12,.5)' : 'rgba(90,80,50,.35)'; g.fillRect(Math.random()*w, Math.random()*h, 2+Math.random()*4, 2+Math.random()*4); } }, [10,10]);
+const texSol = texCanvas(512, 512, (g,w,h)=>{ g.fillStyle = '#4f8a2a'; g.fillRect(0,0,w,h);
+  for (let i=0;i<5000;i++){ const v = Math.random(); g.fillStyle = v<.5 ? 'rgba(100,160,50,.55)' : v<.8 ? 'rgba(40,90,25,.5)' : 'rgba(170,190,80,.35)'; g.fillRect(Math.random()*w, Math.random()*h, 2+Math.random()*4, 2+Math.random()*4); } }, [10,10]);
 const sol = new THREE.Mesh(new THREE.PlaneGeometry(160,160), new THREE.MeshLambertMaterial({ map:texSol })); sol.rotation.x = -Math.PI/2; scene.add(sol);
 { // cour en terre autour de la maison + 4 chemins
-  const matT = new THREE.MeshLambertMaterial({ color:0x5a4630 });
+  const matT = new THREE.MeshLambertMaterial({ color:0xb8884f });
   const cour = new THREE.Mesh(new THREE.PlaneGeometry(W*2+6, 5), matT); cour.rotation.x = -Math.PI/2; cour.position.set(0, .01, BZ+.6); scene.add(cour);
   for (const [w,h,x,z] of [[3.4,40,0,-19],[3,26,-6,-14],[3,26,6,-14]]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w,h), matT); p.rotation.x = -Math.PI/2; p.position.set(x,.012,z); scene.add(p); }
 }
@@ -230,9 +230,9 @@ const _vp = new THREE.Vector3(), _o = new THREE.Object3D(), _c = new THREE.Color
   const branche = new THREE.CylinderGeometry(.07,.12,1.6,5); branche.rotateZ(.9); branche.translate(.6,2.6,0);
   const branche2 = branche.clone(); branche2.rotateY(2.4);
   const geoArbre = mergeGeometries([tronc, branche, branche2]);
-  const arbres = new THREE.InstancedMesh(geoArbre, new THREE.MeshLambertMaterial({ color:0x2e2418 }), 40);
+  const arbres = new THREE.InstancedMesh(geoArbre, new THREE.MeshLambertMaterial({ color:0x6a4a2e }), 40);
   const geoTombe = new RoundedBoxGeometry(.9,1.1,.25,2,.12); geoTombe.translate(0,.45,0);
-  const tombes = new THREE.InstancedMesh(geoTombe, new THREE.MeshLambertMaterial({ color:0x6d7078 }), 30);
+  const tombes = new THREE.InstancedMesh(geoTombe, new THREE.MeshLambertMaterial({ color:0x9aa0a8 }), 30);
   let na = 0, nt = 0;
   while (na < 40 || nt < 30){ const x = rnd(-26, 26), z = rnd(-36, 14);
     if (z > BZ - 3 && Math.abs(x) < W + 4) continue; if (Math.abs(x) < 2.2 || Math.abs(Math.abs(x) - 6) < 1.8 && z < 0) continue;    // on laisse les chemins libres
@@ -241,16 +241,16 @@ const _vp = new THREE.Vector3(), _o = new THREE.Object3D(), _c = new THREE.Color
   scene.add(arbres, tombes);
 }
 // lune dans le ciel (devient rouge pendant le boss)
-const luneSp = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0xdfe8ff, fog:false, depthWrite:false })); luneSp.scale.setScalar(16); luneSp.position.set(-14, 30, -40); scene.add(luneSp);
+const luneSp = new THREE.Sprite(new THREE.SpriteMaterial({ map:texRond, color:0xfff1c0, fog:false, depthWrite:false })); luneSp.scale.setScalar(16); luneSp.position.set(-14, 30, -40); scene.add(luneSp);
 
 // ---------- maison + Abdel sur le toit ----------
 function bloc(w,h,d,c,x,y,z,parent,r=.06){ const m = new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001)), new THREE.MeshLambertMaterial({ color:c })); m.position.set(x,y,z); parent.add(m); return m; }
 const maison = new THREE.Group(); scene.add(maison);
-const matMur = new THREE.MeshLambertMaterial({ color:0x9a7d5c });
+const matMur = new THREE.MeshLambertMaterial({ color:0xd8c39c });
 const murs = new THREE.Mesh(new THREE.BoxGeometry(W*2, FY, 4), matMur); murs.position.set(0, FY/2, WZ+2); maison.add(murs);
-const toit = new THREE.Mesh(new THREE.BoxGeometry(W*2, .2, 4), new THREE.MeshLambertMaterial({ color:0x4a4038 })); toit.position.set(0, FY+.1, WZ+2); maison.add(toit);
+const toit = new THREE.Mesh(new THREE.BoxGeometry(W*2, .2, 4), new THREE.MeshLambertMaterial({ color:0xa08a68 })); toit.position.set(0, FY+.1, WZ+2); maison.add(toit);
 const parapet = new THREE.Group(); maison.add(parapet);
-{ const mc = new THREE.MeshLambertMaterial({ color:0x9a8a74 });
+{ const mc = new THREE.MeshLambertMaterial({ color:0xe6d3ac });
   for (let i=0;i<15;i++){ const p = new THREE.Mesh(new THREE.BoxGeometry(.85,.75,.45), mc); p.position.set(-W+.6 + i*(2*W-1.2)/14, FY+.55, WZ+.22); parapet.add(p); }
   for (const x of [-W-1.2, W+1.2]){ const tr = new THREE.Mesh(new THREE.BoxGeometry(3, FY+2.6, 4.6), mc); tr.position.set(x, (FY+2.6)/2, WZ+2.1); maison.add(tr);
     const tt = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.4, 4), new THREE.MeshLambertMaterial({ color:0x8a2a2a })); tt.rotation.y = Math.PI/4; tt.position.set(x, FY+2.6+1.2, WZ+2.1); maison.add(tt);
@@ -1086,9 +1086,9 @@ function boucle(now){
   const cibleCiel = boss ? CIEL_BOSS : G.phase === 'aube' ? CIEL_AUBE : CIEL_NUIT;
   scene.background.lerp(cibleCiel, Math.min(1, dt*1.5)); scene.fog.color.copy(scene.background);
   { const brume = surprise?.type === 'brouillard' ? surprise.brume : 0; surprise && surprise.type === 'brouillard' && (surprise.brume = Math.max(.15, surprise.brume - dt*.004));
-    const dens = .006 + .042*brume; scene.fog.density += (dens - scene.fog.density) * Math.min(1, dt*2); if (brume) scene.fog.color.lerp(_c.setHex(0x8a96a0), .6); }
-  hemi.intensity += ((G.phase === 'aube' ? 3.2 : boss ? 1.9 : 2.6) - hemi.intensity) * Math.min(1, dt*1.5);
-  luneSp.material.color.lerp(_c.setHex(boss ? 0xff2030 : 0xdfe8ff), Math.min(1, dt*2));
+    const dens = .009 + .036*brume; scene.fog.density += (dens - scene.fog.density) * Math.min(1, dt*2); if (brume) scene.fog.color.lerp(_c.setHex(0x8a96a0), .6); }
+  hemi.intensity += ((G.phase === 'aube' ? 3.2 : boss ? 1.6 : 2.6) - hemi.intensity) * Math.min(1, dt*1.5);
+  luneSp.material.color.lerp(_c.setHex(boss ? 0xff2030 : 0xfff1c0), Math.min(1, dt*2));
   if (t > prochainEclair){ eclairE = 1; prochainEclair = t + (boss ? rnd(2.5, 5) : rnd(8, 18)); eclairL.color.setHex(boss ? 0xff2040 : 0xffffff); if (boss){ flashBlanc(.25, '#ff0030'); secousse = Math.max(secousse, .3); } }
   pluieL.visible = !!boss;
   if (boss){ for (let i=0;i<NPLUIE;i++){ const g = pluie[i]; g.y -= g.v*dt; if (g.y < 0){ g.y = rnd(24,32); g.x = rnd(-22,22); g.z = rnd(-26,20); }
