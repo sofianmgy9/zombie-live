@@ -646,7 +646,7 @@ function recompense(rec){
   else if (rec.includes('frappe')){ frappeAerienne('Objectif'); setTimeout(() => frappeAerienne('Objectif'), 1800); }
   else if (rec.includes('maison')) gagnePts(Math.max(1, (MAISONS[Math.min(MAISONS.length-1, G.niveau+1)].pts - G.maisonPts)));
   else if (rec.includes('éclairs')) lanceSurprise('eclairs'); }
-function pluieMunitions(n){ G.munitions = Math.min(999, G.munitions + n); sonCadeau(); setTimeout(sonCadeau, 300);
+function pluieMunitions(n){ G.munitions = G.munitions + n; sonCadeau(); setTimeout(sonCadeau, 300);
   for (let i=0;i<12;i++) setTimeout(() => particules(25, rnd(-6,6), 12, rnd(-6,6), [0xffd84a, 0xffb800, 0xfff3a8], 2, -2), i*120);
   popup('cad', `🎁 PLUIE DE MUNITIONS !`, `+${n} balles pour tout le monde 🔫`, 2600, '', 'pluie', true); hudSale = true; }
 function palierKills(n){ dire(n % 100 === 0 ? 'kills100' : 'kills50', false, 20000); popup('info', `💀 ${n} ZOMBIES TUÉS !`, 'continuez comme ça 🔥', 2200, '', 'kills');
@@ -673,7 +673,7 @@ function onAbonne(nom, ava, id){
   sonCadeau(); particules(30, s.x, 1.5, s.z, [0xff2d6f,0xff7a3d,0xffffff], 4, 4);
   popup('abo', nom, '➕ abonné → ⭐ défenseur permanent du rempart !', 2600, ava); dire('abo', false, 3000); majHud(); sauve();
 }
-function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = Math.min(999, G.munitions + n*4); points(nom, n*PTS.like); bossDegat(n);
+function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = G.munitions + n*4; points(nom, n*PTS.like); bossDegat(n);
   if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
 const dernierChat = new Map(), dernierPartage = new Map();
 function rejoint(nom, ava, id){ let s = G.survivants.find(x => x.id === id);
@@ -783,7 +783,7 @@ function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 120); majPlanches(); demarreNuit(G.nuit, 4000); }
-function demarreNuit(n, retard=0){ G.munitions = Math.min(999, G.munitions + 50); G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((16 + 10*n) * facteurHorde() * Math.min(2.5, .8 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+function demarreNuit(n, retard=0){ G.munitions = G.munitions + 50; G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((16 + 10*n) * facteurHorde() * Math.min(2.5, .8 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
   let mvp = null; for (const s of G.survivants) if ((s.killsNuit||0) > 0 && (!mvp || s.killsNuit > mvp.killsNuit)) mvp = s;
@@ -842,7 +842,7 @@ function commande(c){ c = String(c||'').toLowerCase(); const [cmd, idc] = c.spli
   if (c === 'boss'){ if (boss) return; if (G.phase !== 'nuit') demarreNuit(G.nuit + 1); lanceBoss(); }
   else if (c === 'frappe'){ grandEcran('ABDEL', '', '🎁 cadeau du streamer', '✈️ FRAPPE AÉRIENNE !', 2400); setTimeout(() => frappeAerienne('Abdel'), 1000); dire('frappe', true); }
   else if (c === 'repare'){ G.pv = M().pv; majPlanches(); sonMarteau(); popup('info', '🔨 BARRICADE RÉPARÉE', 'cadeau du streamer 🙏', 2000, '', 'repare', true); }
-  else if (c === 'munitions'){ G.munitions = Math.min(999, G.munitions + 200); sonClic(); popup('info', '🔫 +200 MUNITIONS', 'cadeau du streamer 🙏', 2000, '', 'mun', true); }
+  else if (c === 'munitions'){ G.munitions = G.munitions + 200; sonClic(); popup('info', '🔫 +200 MUNITIONS', 'cadeau du streamer 🙏', 2000, '', 'mun', true); }
   else if (c === 'grenade'){ for (let i=0;i<3;i++) setTimeout(() => grenade('Abdel'), i*300); }
   else if (c === 'aube'){ for (const z of [...zombies]) tueZombie(z, null, true); G.aSpawn = 0; if (boss) finBoss(true); }
   else if (c === 'vague'){ for (let i=0;i<12;i++) creeZombie(); dire('debout', true); }
