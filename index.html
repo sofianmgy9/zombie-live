@@ -180,7 +180,7 @@ const vusRecents = new Map();
 function vu(id){ if (id) vusRecents.set(id, performance.now()); }
 function nbSpect(){ const now = performance.now(); if (spect && now - spectT < 180000) return spect;
   let n = 0; for (const [k,t] of vusRecents){ if (now - t < 180000) n++; else vusRecents.delete(k); } return Math.max(DEMO ? 20 : 4, n*3); }   // sans le chiffre TikTok : estimation d'après les gens actifs
-function facteurHorde(){ const f = P.get('horde'); if (f) return +f * hordeMul; return Math.max(.5, Math.min(1.8, .45 + nbSpect()/40)) * hordeMul; }
+function facteurHorde(){ const f = P.get('horde'); if (f) return +f * hordeMul; return Math.max(1, Math.min(2, .8 + nbSpect()/40)) * hordeMul; }
 // ---------- record (gardé d'un live à l'autre) ----------
 const CLE_REC = 'zombie-live-record';
 let REC = { nuit:0, kills:0 }; try { REC = { ...REC, ...JSON.parse(localStorage.getItem(CLE_REC) || '{}') }; } catch(e){}
@@ -314,7 +314,7 @@ lueurZ.count = 0; lueurZ.frustumCulled = false; for (let i=0;i<=MAX_Z;i++) lueur
 const _o2 = new THREE.Object3D();
 const TYPES_Z = {
   coureur:  { v:1.9, pv:.6,  taille:1.45, coul:0xc0262a, lueur:0xff8a00, coup:1, voix:'coureur',  titre:'🏃 DES COUREURS !', txt:'ils foncent, tirez vite ❤️' },
-  gros:     { v:.5,  pv:5,   taille:2.5,  coul:0x3b3550, lueur:0xb040ff, coup:3, voix:'gros',     titre:'🦍 UN GROS !', txt:'il faut beaucoup de balles ❤️❤️❤️' },
+  gros:     { v:.5,  pv:3,   taille:2.5,  coul:0x3b3550, lueur:0xb040ff, coup:3, voix:'gros',     titre:'🦍 UN GROS !', txt:'il faut beaucoup de balles ❤️❤️❤️' },
   cracheur: { v:.9,  pv:1.5, taille:1.6,  coul:0x1f6b2a, lueur:0x40ff40, coup:2, voix:'cracheur', titre:'🤮 DES CRACHEURS !', txt:'ils abîment la barricade de loin 💬' },
 };
 const vuTypes = new Set(), crachats = [];
@@ -616,7 +616,7 @@ function lieuApparition(){
     return { ...p, sort }; }
   return { x:rnd(-W*.6, W*.6), z:rnd(-14, -6), sort:true }; }
 function creeZombie(opt={}){ if (zombies.length >= MAX_Z) return null;
-  const L = opt.pres ? { x: opt.pres.x + rnd(-2.2, 2.2), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (1 + Math.floor(G.nuit/4) + Math.floor(actifs().length/15));
+  const L = opt.pres ? { x: opt.pres.x + rnd(-2.2, 2.2), z: opt.pres.z + rnd(-2.2, 2.2), sort: opt.pres.sortie > 0 } : opt.x === undefined ? lieuApparition() : { x:opt.x, z:opt.z, sort:false }, pvMax = opt.pv || (1 + Math.floor(G.nuit/6));
   const z = { x: L.x, z: L.z, sortie: L.sort ? 1.8 : 0, pv:pvMax, pvMax, v: (opt.v || (.95 + .04*G.nuit)) * rnd(.8,1.2), ph:rnd(0,6.3), coul: opt.coul ?? au(COUL_Z), mordu: opt.mordu || null, etiq:null, cd:0, type:'normal', taille:1.8, lueur:0xff2a2a, coup:1 };
   if (!opt.mordu){ const r = Math.random(), type = opt.type || (G.nuit >= 5 && r < .1 ? 'cracheur' : G.nuit >= 4 && r < .2 ? 'gros' : G.nuit >= 3 && r < .42 ? 'coureur' : 'normal');
     const T = TYPES_Z[type]; if (T){ z.type = type; z.v *= T.v; z.pv = z.pvMax = Math.max(1, Math.round(pvMax*T.pv)); z.taille = T.taille; z.coul = T.coul; z.lueur = T.lueur; z.coup = T.coup;
@@ -782,7 +782,7 @@ function attrape(z){ if (window.__dbg) console.log('ATTRAPE', JSON.stringify({x:
   for (const z of [...zombies]) tueZombie(z, null, true); G.survivants.forEach(s => { if (s.etat === 'mordu') s.etat = 'reserve'; }); renfortDepuisReserve();
   if (boss){ boss = null; bossG.visible = bossEtiq.visible = false; prochainBoss = performance.now() + Math.max(.5, BOSS_MIN)*60000; }
   G.pv = M().pv; G.munitions = Math.max(G.munitions, 120); majPlanches(); demarreNuit(G.nuit, 4000); }
-function demarreNuit(n, retard=0){ G.munitions = Math.min(999, G.munitions + 50); G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((6 + 5*n) * facteurHorde() * Math.min(2, .6 + actifs().length/12)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
+function demarreNuit(n, retard=0){ G.munitions = Math.min(999, G.munitions + 50); G.nuit = n; G.phase = 'nuit'; G.killsNuit = 0; G.survivants.forEach(s => s.killsNuit = 0); G.aSpawn = Math.round((16 + 10*n) * facteurHorde() * Math.min(2.5, .8 + actifs().length/10)); G.spawnT = performance.now() + retard; barrCasseeDite = false; majHud(); }
 function aube(){ G.phase = 'aube'; G.aubeFin = performance.now() + 9000; G.pv = Math.min(M().pv, G.pv + M().pv*.25); majPlanches();
   sonNiveau(); dire('aube', true); anim.joie = 2.5; particules(80, 0, 5, 0, [0xffd84a,0xffffff,0x7dff5a], 6, 5);
   let mvp = null; for (const s of G.survivants) if ((s.killsNuit||0) > 0 && (!mvp || s.killsNuit > mvp.killsNuit)) mvp = s;
@@ -962,9 +962,11 @@ function boucle(now){
 
   // --- déroulement de la nuit ---
   if (G.phase === 'nuit'){
+    // sécurité : en fin de nuit, 1 ou 2 zombies isolés depuis 20 s s'effondrent (la nuit ne reste jamais bloquée)
+    if (G.phase === 'nuit' && G.aSpawn === 0 && !boss && zombies.length > 0 && zombies.length <= 2){ G.resteT = (G.resteT || 0) + dt; if (G.resteT > 20){ G.resteT = 0; for (const z of [...zombies]) tueZombie(z); } } else G.resteT = 0;
     if (G.aSpawn > 0 && now > G.spawnT){ const grp = Math.min(G.aSpawn, 1 + Math.floor(rnd(0, 2 + G.nuit/3 + actifs().length/8)), 6); let base = null;
       for (let k=0;k<grp;k++){ const z = creeZombie(base ? { pres: base } : {}); if (z){ G.aSpawn--; if (!base) base = z; } }   // ils arrivent en groupe
-      G.spawnT = now + 1.9 * grp * Math.max(250, 1000 - 50*G.nuit) / (Math.sqrt(facteurHorde()) * Math.min(3.2, .7 + actifs().length/7)) * rnd(.7,1.3); }
+      G.spawnT = now + .4 * grp * Math.max(250, 1000 - 50*G.nuit) / (Math.sqrt(facteurHorde()) * Math.min(3.2, .7 + actifs().length/7)) * rnd(.7,1.3); }
     if (zombies.length > 35) dire('debout', false, 45000);
     if (!surprise && !boss && SURPRISE_MIN > 0 && now > prochaineSurprise){ lanceSurprise(); prochaineSurprise = now + rnd(.85, 1.15)*SURPRISE_MIN*60000; }
     if (G.aSpawn <= 0 && zombies.length === 0 && !boss) aube();
@@ -991,7 +993,7 @@ function boucle(now){
     const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz) || 1, auMur = z.z > WZ - .75;
     z.rot = Math.atan2(dx, dz);
     if (barrOK && db <= .45 && db > -.3){ // contre la barricade : ils tapent
-      attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 2.2; G.pv = Math.max(0, G.pv - z.coup); majPlanches(); if (z.type === 'gros'){ secousse = Math.max(secousse, .35); particules(4, z.x*.97, 1, z.z*.97, [M().c], 3, 2); } }
+      attaquent++; z.cd -= dt; if (z.cd <= 0){ z.cd = 2.8; G.pv = Math.max(0, G.pv - z.coup); majPlanches(); if (z.type === 'gros'){ secousse = Math.max(secousse, .35); particules(4, z.x*.97, 1, z.z*.97, [M().c], 3, 2); } }
       if (M().nom === 'LASER' && Math.random() < dt*1.2){ z.pv -= 1; traceur(z.x*.95, 1.2, z.z*.95, z.x, 1.2, z.z); if (Math.random()<.3) sonLaser(); if (z.pv <= 0) tueZombie(z); }
     } else if (cible && auMur && Math.abs(cible.x - z.x) < 1.6){ z.mord = (z.mord||0) + dt; z.grimpe = 1; if (z.mord > 3.5){ z.mord = 0; mord(cible, z.x, z.z); } }
     else if (!cible && auMur){ z.mord = (z.mord||0) + dt; anim.peur = 1; if (z.mord > 6){ attrape(z); break; } }
@@ -1122,7 +1124,7 @@ function boucle(now){
 }
 requestAnimationFrame(boucle);
 window.__traite = traite; window.__pts = () => G.pts; window.__cmd = commande;
-window.__jeu = { G, actifs, verifGrade, majCouronne, frappeAerienne, grandEcran, setRalenti: v => { ralenti = v; } };
+window.__jeu = { G, actifs, zombies: () => zombies, xv: () => XV, verifGrade, majCouronne, frappeAerienne, grandEcran, setRalenti: v => { ralenti = v; } };
 window.__info = () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, zombies: zombies.length, survivants: actifs().length, parts: parts.length, pv: Math.round(G.pv), phase: G.phase, nuit: G.nuit, boss: boss ? Math.round(boss.pv) : 0, mun: G.munitions, mordus: G.survivants.filter(x=>x.etat==='mordu').length, reserve: G.survivants.filter(x=>x.etat==='reserve').length, niveau: G.niveau });
 </script>
 </body>
