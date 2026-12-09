@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'Atelier d'Abdel — portraits en live</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a0f1f;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+/* scène dessinée en 1080×1920 puis mise à l'échelle */
+#scene{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;overflow:hidden;
+  background:linear-gradient(180deg,#3b2a6b 0%,#8a4a8c 26%,#f08a6a 50%,#ffc98a 62%,#ffd9a0 66%)}
+#fond,#abdel{position:absolute;inset:0;width:1080px;height:1920px}
+.ombre{text-shadow:0 4px 0 #000,0 0 16px rgba(0,0,0,.7)}
+@keyframes entre{from{transform:scale(.3);opacity:0}}
+@keyframes battre{to{transform:scale(1.05)}}
+@keyframes flotte{50%{transform:translateY(-8px)}}
+@keyframes marche{from{transform:translateX(-80px)}to{transform:translateX(1160px)}}
+@keyframes clopin{50%{transform:translateY(-6px) rotate(4deg)}}
+
+/* ---------- file d'attente ---------- */
+#file{position:absolute;left:40px;right:40px;top:168px;padding:16px 20px 18px;border-radius:30px;background:rgba(32,18,48,.86);border:5px solid #ffd84a;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#file .tete{display:flex;justify-content:space-between;align-items:baseline;font-weight:900}
+#file .tete b{font-size:38px;color:#ffd84a;letter-spacing:1px}
+#file .tete span{font-size:28px;opacity:.9}
+#places{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 10px;margin-top:12px}
+.pl{position:relative;width:132px;height:132px;margin:auto;border-radius:50%;background:#3a2a55;border:5px solid #fff;overflow:visible;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;animation:entre .4s cubic-bezier(.2,1.6,.4,1)}
+.pl img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.pl.vide{border:4px dashed rgba(255,255,255,.35);background:transparent;font-size:44px;color:rgba(255,255,255,.35);animation:none}
+.pl .n{position:absolute;right:-6px;bottom:-6px;min-width:46px;height:46px;padding:0 8px;border-radius:23px;background:#e0244a;border:4px solid #fff;font-size:26px;line-height:38px;text-align:center}
+.pl.vip{border-color:#ffd84a;box-shadow:0 0 22px #ffd84a}
+.pl.vip .n{background:#c98a00}
+.pl.plus{background:#ffd84a;color:#3a2a00;font-size:40px}
+#regle{margin-top:12px;text-align:center;font-size:30px;font-weight:900;color:#fff}
+
+/* ---------- règles ---------- */
+#regles{position:absolute;left:40px;right:40px;top:520px;display:flex;gap:12px;justify-content:center}
+#regles div{flex:1;padding:12px 8px;border-radius:22px;font-size:25px;font-weight:900;text-align:center;border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#regles .c1{background:#7a3cc8}#regles .c2{background:#e0244a}#regles .c3{background:#d08a00}
+
+/* ---------- toile ---------- */
+#toile{position:absolute;left:400px;top:640px;width:620px;height:620px;border-radius:10px;box-shadow:0 0 0 14px #6b3f1d,0 0 0 20px #3d220e,0 24px 40px rgba(0,0,0,.45);transition:transform .5s cubic-bezier(.2,1.4,.4,1),box-shadow .4s}
+#toile canvas{width:620px;height:620px;border-radius:4px}
+#toile.or{box-shadow:0 0 0 14px #e0a800,0 0 0 20px #8a6100,0 0 60px #ffd84a}
+#toile.neon{box-shadow:0 0 0 14px #ff2ad4,0 0 0 20px #2ad4ff,0 0 70px #ff2ad4}
+#toile.expo{transform:scale(1.08) translateY(-20px)}
+#cartel{position:absolute;left:400px;width:620px;top:1300px;text-align:center;font-weight:900}
+#cartel .nom{display:inline-block;max-width:600px;padding:8px 28px;border-radius:18px;background:#fff6dc;color:#4a2a10;font-size:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:4px solid #6b3f1d}
+#jauge{margin:12px auto 0;width:520px;height:30px;border-radius:15px;background:rgba(0,0,0,.35);border:3px solid #fff;overflow:hidden;position:relative}
+#jauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff5a8a,#ffd84a)}
+#jauge span{position:absolute;inset:0;font-size:19px;line-height:24px;text-align:center;color:#fff}
+
+/* ---------- bulle d'Abdel ---------- */
+#bulle{position:absolute;left:30px;top:830px;width:360px;padding:16px 18px;border-radius:26px;background:#fff;color:#2a1a10;font-size:27px;font-weight:900;line-height:1.2;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:flotte 3s ease-in-out infinite;transition:opacity .3s}
+#bulle:after{content:'';position:absolute;left:170px;bottom:-24px;border:14px solid transparent;border-top:14px solid #fff;border-top-width:24px}
+
+/* ---------- galerie ---------- */
+#galerie{position:absolute;right:30px;top:1468px;display:flex;gap:12px;flex-direction:row-reverse}
+#galerie .g{width:112px;text-align:center;font-size:17px;font-weight:900;animation:entre .5s}
+#galerie .g div{width:112px;height:112px;border:7px solid #6b3f1d;border-radius:6px;background:#fff;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+#galerie .g.or div{border-color:#e0a800}#galerie .g.neon div{border-color:#ff2ad4}
+#galerie img{width:100%;height:100%;object-fit:cover;filter:saturate(1.3) contrast(1.1)}
+#galerie .g.neon img{filter:saturate(2.2) contrast(1.3) hue-rotate(40deg)}
+#galerie .g.or img{filter:sepia(.35) saturate(1.4) contrast(1.15)}
+#galerie p{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#galT{position:absolute;right:30px;top:1428px;font-size:24px;font-weight:900}
+
+/* ---------- popups ---------- */
+#pop{position:absolute;left:60px;right:60px;top:600px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:10;pointer-events:none}
+.p{display:flex;align-items:center;gap:14px;padding:14px 26px;border-radius:26px;background:rgba(32,18,48,.94);border:5px solid #ffd84a;font-size:32px;font-weight:900;animation:entre .4s cubic-bezier(.2,1.6,.4,1);transition:opacity .4s,transform .4s;max-width:960px}
+.p img{width:70px;height:70px;border-radius:50%;border:4px solid #fff;object-fit:cover}
+.p small{display:block;font-size:24px;opacity:.85}
+.p.rose{border-color:#ff5a8a}.p.vert{border-color:#7dff5a}
+#grand{position:absolute;left:0;right:0;top:560px;text-align:center;z-index:9;pointer-events:none;opacity:0;transition:opacity .3s}
+#grand.on{opacity:1}
+#grand div{display:inline-block;padding:16px 40px;border-radius:30px;background:#e0244a;border:7px solid #fff;font-size:56px;font-weight:900;animation:battre .6s infinite alternate;max-width:1000px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#etat{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);font-size:20px;padding:6px 14px;border-radius:12px;background:rgba(0,0,0,.7);border:3px solid #ff3b5c;white-space:nowrap}
+body.propre #etat{display:none}
+</style>
+</head>
+<body>
+<div id="scene">
+  <!-- décor : ville au loin, zombies sur l'horizon, rempart, chevalet -->
+  <svg id="fond" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="pierre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c39c"/><stop offset="1" stop-color="#a88c62"/></linearGradient>
+      <radialGradient id="soleil"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="780" cy="1010" r="260" fill="url(#soleil)"/>
+    <g fill="#5a3460" opacity=".75">
+      <rect x="0" y="1040" width="90" height="240"/><rect x="100" y="980" width="70" height="300"/><rect x="180" y="1060" width="110" height="220"/>
+      <polygon points="300,1280 300,1010 350,990 380,1040 380,1280"/><rect x="400" y="1090" width="80" height="190"/><rect x="700" y="1000" width="90" height="280"/>
+      <rect x="800" y="1070" width="70" height="210"/><polygon points="880,1280 880,1030 930,1060 960,1000 1000,1050 1000,1280"/><rect x="1010" y="1080" width="70" height="200"/>
+    </g>
+    <g fill="#ffd27a" opacity=".55">
+      <rect x="115" y="1010" width="14" height="18"/><rect x="140" y="1050" width="14" height="18"/><rect x="200" y="1090" width="14" height="18"/><rect x="720" y="1030" width="14" height="18"/>
+      <rect x="750" y="1080" width="14" height="18"/><rect x="820" y="1100" width="14" height="18"/><rect x="1030" y="1110" width="14" height="18"/><rect x="420" y="1120" width="14" height="18"/>
+    </g>
+    <rect x="0" y="1270" width="1080" height="80" fill="#7c5a7a"/>
+    <!-- rempart (mur de pierre) -->
+    <rect x="0" y="1500" width="1080" height="420" fill="url(#pierre)"/>
+    <g fill="#d8c39c" stroke="#8a7050" stroke-width="5">
+      <rect x="-10" y="1440" width="120" height="70" rx="6"/><rect x="170" y="1440" width="120" height="70" rx="6"/><rect x="350" y="1440" width="120" height="70" rx="6"/>
+      <rect x="530" y="1440" width="120" height="70" rx="6"/><rect x="710" y="1440" width="120" height="70" rx="6"/><rect x="890" y="1440" width="120" height="70" rx="6"/>
+    </g>
+    <g stroke="#9a7e58" stroke-width="4" opacity=".7">
+      <line x1="0" y1="1590" x2="1080" y2="1590"/><line x1="0" y1="1690" x2="1080" y2="1690"/><line x1="0" y1="1790" x2="1080" y2="1790"/>
+      <line x1="120" y1="1500" x2="120" y2="1590"/><line x1="380" y1="1500" x2="380" y2="1590"/><line x1="640" y1="1500" x2="640" y2="1590"/><line x1="900" y1="1500" x2="900" y2="1590"/>
+      <line x1="250" y1="1590" x2="250" y2="1690"/><line x1="510" y1="1590" x2="510" y2="1690"/><line x1="770" y1="1590" x2="770" y2="1690"/>
+      <line x1="120" y1="1690" x2="120" y2="1790"/><line x1="380" y1="1690" x2="380" y2="1790"/><line x1="640" y1="1690" x2="640" y2="1790"/><line x1="900" y1="1690" x2="900" y2="1790"/>
+    </g>
+    <!-- chevalet -->
+    <g stroke="#5a3415" stroke-width="22" stroke-linecap="round">
+      <line x1="500" y1="1240" x2="440" y2="1500"/><line x1="920" y1="1240" x2="980" y2="1500"/><line x1="710" y1="600" x2="710" y2="1500"/>
+    </g>
+    <rect x="380" y="1262" width="660" height="26" rx="8" fill="#6b3f1d"/>
+    <rect x="690" y="600" width="40" height="44" rx="6" fill="#6b3f1d"/>
+  </svg>
+  <!-- zombies qui passent au loin (décor) -->
+  <div id="passants"></div>
+
+  <div id="file"><div class="tete"><b>🎨 FILE DES PORTRAITS</b><span><span id="nFile">0 en attente</span> · 🖼️ <span id="nJour">0</span> faits</span></div><div id="places"></div><div id="regle">💬 un commentaire = ta place dans la file</div></div>
+  <div id="regles"><div class="c1">💬 commente<br>= ton portrait</div><div class="c2">❤️ like<br>= pinceau turbo</div><div class="c3">🎁 cadeau<br>= passe devant</div></div>
+
+  <div id="toile"><canvas id="cv" width="620" height="620"></canvas></div>
+  <div id="cartel"><div class="nom" id="nom">L'Atelier d'Abdel</div><div id="jauge"><i></i><span id="jTxt">❤️ likes = pinceau plus rapide</span></div></div>
+  <div id="galT">🖼️ derniers portraits</div>
+  <div id="galerie"></div>
+
+  <!-- Abdel -->
+  <svg id="abdel" viewBox="0 0 1080 1920">
+    <g id="corpsA">
+      <!-- jambes -->
+      <rect x="140" y="1310" width="54" height="150" rx="10" fill="#29457f"/><rect x="214" y="1310" width="54" height="150" rx="10" fill="#29457f"/>
+      <rect x="132" y="1450" width="72" height="30" rx="12" fill="#f4f4f4"/><rect x="206" y="1450" width="72" height="30" rx="12" fill="#f4f4f4"/>
+      <!-- bras gauche + palette -->
+      <rect x="92" y="1150" width="52" height="130" rx="18" fill="#f5c518"/>
+      <g transform="translate(70 1280) rotate(-12)">
+        <ellipse cx="40" cy="20" rx="78" ry="44" fill="#e8c890" stroke="#8a6a3a" stroke-width="5"/>
+        <circle cx="0" cy="8" r="12" fill="#e0244a"/><circle cx="30" cy="-4" r="12" fill="#2a8cff"/><circle cx="62" cy="4" r="12" fill="#ffd84a"/>
+        <circle cx="86" cy="26" r="11" fill="#3cc85a"/><circle cx="20" cy="36" r="11" fill="#fff"/><circle cx="56" cy="40" r="11" fill="#a040e0"/>
+      </g>
+      <rect x="96" y="1266" width="40" height="34" rx="10" fill="#a8714a"/>
+      <!-- tronc -->
+      <rect x="128" y="1140" width="152" height="186" rx="26" fill="#f5c518"/>
+      <rect x="128" y="1300" width="152" height="24" fill="#e0aa00"/>
+      <!-- tête -->
+      <g id="teteA">
+        <rect x="140" y="996" width="130" height="134" rx="24" fill="#a8714a"/>
+        <rect x="134" y="976" width="142" height="52" rx="20" fill="#d31f2a"/>
+        <rect x="236" y="1010" width="78" height="16" rx="8" fill="#b3141f"/>
+        <rect id="oeilG" x="196" y="1052" width="26" height="26" rx="7" fill="#fff"/><rect id="pupG" x="208" y="1058" width="12" height="17" rx="4" fill="#111"/>
+        <rect id="oeilD" x="236" y="1052" width="26" height="26" rx="7" fill="#fff"/><rect id="pupD" x="248" y="1058" width="12" height="17" rx="4" fill="#111"/>
+        <rect id="bouche" x="222" y="1098" width="36" height="9" rx="4" fill="#3d140b"/>
+      </g>
+    </g>
+    <!-- bras droit + pinceau (orientés vers le point peint) -->
+    <line id="pinceau" x1="0" y1="0" x2="0" y2="0" stroke="#7a4a1e" stroke-width="11" stroke-linecap="round"/>
+    <circle id="pointe" cx="0" cy="0" r="13" fill="#e0244a" stroke="#3d220e" stroke-width="3"/>
+    <g id="brasD"><rect x="-26" y="-12" width="160" height="52" rx="18" fill="#f5c518"/><rect x="122" y="-8" width="40" height="44" rx="10" fill="#a8714a"/></g>
+  </svg>
+  <div id="bulle">💬 écris un commentaire et je dessine ta photo de profil !</div>
+  <div id="grand"><div id="grandTxt"></div></div>
+  <div id="pop"></div>
+  <div id="etat">TikFinity : connexion…</div>
+</div>
+
+<script>
+const P = new URLSearchParams(location.search);
+const DEMO = P.has('demo');
+if (P.has('propre')) document.body.classList.add('propre');
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const scene = $('scene');
+function ajuste(){ const s = Math.min(innerWidth / 1080, innerHeight / 1920); scene.style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', ajuste); ajuste();
+
+// ---------- sauvegarde (la file survit à un « Actualiser ») ----------
+const CLE = 'atelier-abdel';
+const jour = new Date().toDateString();
+let S = { file: [], jour, nJour: 0, galerie: [], vitesse: 1 };
+try { const d = JSON.parse(localStorage.getItem(CLE) || 'null'); if (d) { S = { ...S, ...d }; if (S.jour !== jour) { S.jour = jour; S.nJour = 0; } } } catch (e) {}
+function sauve(){ try { localStorage.setItem(CLE, JSON.stringify({ ...S, file: S.file.slice(0, 200), galerie: S.galerie.slice(0, 6) })); } catch (e) {} }
+
+// ---------- sons (petits, générés) ----------
+let ac = null;
+function audio(){ if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === 'suspended') ac.resume(); }
+function bip(f, d = .12, v = .12, type = 'sine', t0 = 0){ if (!ac) return; const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); }
+const sonFini = () => { audio(); [523, 659, 784, 1047].forEach((f, i) => bip(f, .25, .12, 'triangle', i * .09)); };
+const sonDing = () => { audio(); bip(880, .15, .1, 'sine'); bip(1320, .2, .08, 'sine', .07); };
+
+// ---------- interface ----------
+function popup(html, ava = '', cls = '', ms = 2600){ const p = document.createElement('div'); p.className = 'p ' + cls;
+  p.innerHTML = (ava ? `<img src="${esc(ava)}" referrerpolicy="no-referrer" onerror="this.remove()">` : '') + `<div>${html}</div>`;
+  const box = $('pop'); box.prepend(p); while (box.children.length > 2) box.lastChild.remove();
+  setTimeout(() => { p.style.opacity = 0; p.style.transform = 'scale(.8)'; setTimeout(() => p.remove(), 450); }, ms); }
+let bulleT = 0;
+function dit(txt, ms = 3500){ const b = $('bulle'); b.textContent = txt; b.style.opacity = 1; clearTimeout(bulleT); if (ms) bulleT = setTimeout(() => bulleRepos(), ms); }
+function bulleRepos(){ $('bulle').textContent = cours ? `je te dessine, ${cours.p.nom} 🎨` : '💬 écris un commentaire et je dessine ta photo de profil !'; }
+function grand(txt, ms = 2600){ $('grandTxt').textContent = txt; $('grand').classList.add('on'); clearTimeout(grand.t); grand.t = setTimeout(() => $('grand').classList.remove('on'), ms); }
+const initiale = nom => (String(nom).trim()[0] || '?').toUpperCase();
+function majFile(){
+  const box = $('places'), max = 12, n = S.file.length; box.innerHTML = '';
+  for (let i = 0; i < max; i++){
+    const d = document.createElement('div');
+    if (i === max - 1 && n > max){ d.className = 'pl plus'; d.textContent = '+' + (n - max + 1); }
+    else if (i < n){ const p = S.file[i]; d.className = 'pl' + (p.style !== 'normal' ? ' vip' : ''); d.textContent = initiale(p.nom);
+      if (p.ava){ const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = p.ava; im.onload = () => { d.textContent = ''; d.prepend(im); const b = document.createElement('div'); b.className = 'n'; b.textContent = i + 1; d.append(b); }; }
+      const b = document.createElement('div'); b.className = 'n'; b.textContent = i + 1; d.append(b); }
+    else { d.className = 'pl vide'; d.textContent = '?'; }
+    box.append(d); }
+  $('nFile').textContent = n ? `${n} en attente` : 'personne en attente';
+  $('nJour').textContent = S.nJour; }
+function majGalerie(){ const g = $('galerie'); g.innerHTML = '';
+  for (const p of S.galerie.slice(0, 6)){ const d = document.createElement('div'); d.className = 'g ' + p.style;
+    d.innerHTML = `<div>${p.ava ? `<img src="${esc(p.ava)}" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${esc(initiale(p.nom))}'">` : `<b style="font-size:60px;color:#4a2a10;line-height:100px">${esc(initiale(p.nom))}</b>`}</div><p>${esc(p.nom)}</p>`; g.append(d); }
+  $('galT').style.display = S.galerie.length ? '' : 'none'; }
+
+// ---------- la toile ----------
+const W = 620, cv = $('cv'), ctx = cv.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); c.width = c.height = W; return c; };
+const papier = mk(), maskS = mk(), maskC = mk(), srcS = mk(), srcC = mk(), tmp = mk();
+{ const g = papier.getContext('2d'); g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, W);
+  for (let i = 0; i < 9000; i++){ g.fillStyle = `rgba(${Math.random() < .5 ? '120,100,70' : '255,255,255'},${rnd(.03, .09)})`; g.fillRect(rnd(0, W), rnd(0, W), rnd(1, 3), rnd(1, 3)); } }
+const STYLES = {
+  normal: { s: 'grayscale(1) contrast(2.1) brightness(1.2)', c: 'saturate(1.35) contrast(1.08) blur(.6px)' },
+  or:     { s: 'grayscale(1) sepia(.6) contrast(2) brightness(1.15)', c: 'sepia(.35) saturate(1.5) contrast(1.15)' },
+  neon:   { s: 'grayscale(1) contrast(2.4) brightness(1.1) invert(1)', c: 'saturate(2.3) contrast(1.3) hue-rotate(40deg)' },
+};
+function dessineCouvrant(g, src, filtre){ g.save(); g.clearRect(0, 0, W, W); g.filter = filtre;
+  const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, k = Math.max(W / sw, W / sh) * 1.02;
+  g.drawImage(src, (W - sw * k) / 2, (W - sh * k) / 2, sw * k, sh * k); g.restore(); }
+function avatarLettre(nom){ const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d');
+  const h = [...String(nom)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;
+  g.fillStyle = `hsl(${h},65%,55%)`; g.fillRect(0, 0, 300, 300); g.fillStyle = `hsl(${h},70%,85%)`; g.beginPath(); g.arc(150, 120, 70, 0, 7); g.fill(); g.beginPath(); g.arc(150, 330, 130, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = '900 120px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,.4)'; g.strokeText(initiale(nom), 150, 160); g.fillText(initiale(nom), 150, 160); return c; }
+function chargeImage(url){ return new Promise(res => { if (!url) return res(null); const im = new Image(); im.referrerPolicy = 'no-referrer'; let fini = false;
+  const t = setTimeout(() => { if (!fini){ fini = true; res(null); } }, 5000);
+  im.onload = () => { if (!fini){ fini = true; clearTimeout(t); res(im); } }; im.onerror = () => { if (!fini){ fini = true; clearTimeout(t); res(null); } }; im.src = url; }); }
+
+// traits : d'abord des hachures au crayon (photo en noir et blanc), puis de gros coups de pinceau (couleur)
+function traitsCrayon(){ const t = [];
+  for (const [n, ang] of [[230, -.6], [170, .55]]) for (let k = 0; k < n; k++){ const y = (k / n) * (W + 140) - 70 + rnd(-50, 50), x = rnd(-60, W - 60), a = ang + rnd(-.2, .2), l = rnd(150, 330);
+    t.push({ x0: x, y0: y, x1: x + Math.cos(a) * l, y1: y + Math.sin(a) * l, cx: x + Math.cos(a) * l / 2 + rnd(-30, 30), cy: y + Math.sin(a) * l / 2 + rnd(-30, 30), w: rnd(7, 13), al: rnd(.6, .95) }); }
+  return t; }
+function traitsPinceau(){ const t = [], n = 58;
+  for (let k = 0; k < n; k++){ const y = (k / n) * (W + 80) - 40 + rnd(-30, 30), x = rnd(-80, W * .45), a = rnd(-.35, .35), l = rnd(260, 560);
+    t.push({ x0: x, y0: y, x1: x + Math.cos(a) * l, y1: y + Math.sin(a) * l, cx: x + Math.cos(a) * l / 2 + rnd(-60, 60), cy: y + Math.sin(a) * l / 2 + rnd(-60, 60), w: rnd(60, 105), al: rnd(.7, .95) }); }
+  return t; }
+const surQ = (t, u) => { const v = 1 - u; return [v * v * t.x0 + 2 * v * u * t.cx + u * u * t.x1, v * v * t.y0 + 2 * v * u * t.cy + u * u * t.y1]; };
+function traceMorceau(g, t, u0, u1){ g.save(); g.globalAlpha = t.al; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = t.w; g.strokeStyle = '#000'; g.beginPath();
+  const n = Math.max(2, Math.ceil((u1 - u0) * 14)); for (let i = 0; i <= n; i++){ const [x, y] = surQ(t, u0 + (u1 - u0) * i / n); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore(); }
+
+// déroulé d'un portrait
+const DUREE = { crayon: 11, pinceau: 12, fin: 1.2, expo: 4 };
+let cours = null, turbo = 0;
+async function demarre(p){
+  cours = { p, phase: 'charge', t: 0 };
+  $('nom').textContent = '🎨 ' + p.nom; $('toile').className = p.style === 'normal' ? '' : p.style;
+  dit(p.style === 'normal' ? `bouge pas ${p.nom}, je te dessine 🎨` : `un portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'} pour ${p.nom} !`, 4000);
+  const im = (await chargeImage(p.ava)) || avatarLettre(p.nom);
+  if (!cours || cours.p !== p) return;
+  const st = STYLES[p.style] || STYLES.normal;
+  dessineCouvrant(srcS.getContext('2d'), im, st.s); dessineCouvrant(srcC.getContext('2d'), im, st.c);
+  maskS.getContext('2d').clearRect(0, 0, W, W); maskC.getContext('2d').clearRect(0, 0, W, W);
+  Object.assign(cours, { phase: 'crayon', t: 0, traits: traitsCrayon(), i: 0, u: 0, fond: 0 }); }
+function suivant(){ if (S.file.length){ const p = S.file.shift(); sauve(); majFile(); demarre(p); } else { cours = null; $('nom').textContent = "L'Atelier d'Abdel"; $('toile').className = ''; bulleRepos(); } }
+function termine(){ if (!cours || !cours.traits) return; const p = cours.p;
+  // on dévoile tout d'un coup
+  for (const m of [maskS, maskC]){ const g = m.getContext('2d'); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, W); }
+  cours.phase = 'expo'; cours.t = 0; $('toile').classList.add('expo'); sonFini();
+  grand(`🎨 PORTRAIT DE ${p.nom.toUpperCase()} !`, 3200); dit(['magnifique 😍', 'chef-d\'œuvre ! 🖼️', 'trop beau 🔥', 'tu brilles ✨'][Math.floor(Math.random() * 4)], 3500);
+  S.nJour++; S.galerie.unshift({ nom: p.nom, ava: p.ava, style: p.style }); S.galerie = S.galerie.slice(0, 6); faits.set(p.id, Date.now()); sauve(); majFile(); majGalerie(); }
+
+function compose(){
+  ctx.drawImage(papier, 0, 0);
+  if (!cours || !cours.traits){ ctx.save(); ctx.fillStyle = 'rgba(90,60,30,.75)'; ctx.font = '900 46px Montserrat, sans-serif'; ctx.textAlign = 'center';
+    const l = cours ? ['✏️ je prépare', 'mon crayon…'] : ['💬 écris', 'un commentaire', 'et Abdel dessine', 'ta photo de profil !'];
+    l.forEach((s, i) => ctx.fillText(s, W / 2, W / 2 - (l.length - 1) * 32 + i * 64 + 16)); ctx.restore(); return; }
+  for (const [src, m, a] of [[srcS, maskS, 1], [srcC, maskC, 1]]){ const g = tmp.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, W);
+    g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.drawImage(tmp, 0, 0); ctx.globalAlpha = 1; }
+  if (cours.phase !== 'crayon'){ ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .22; ctx.drawImage(tmp.getContext('2d') && srcS, 0, 0); ctx.restore(); }
+}
+
+// ---------- Abdel : le bras suit la pointe du pinceau ----------
+const EPAULE = [262, 1170], TOILE = [400, 640];
+let pointe = [710, 950], cible = [710, 950], regard = 0;
+function posePinceau(dt){
+  pointe[0] += (cible[0] - pointe[0]) * Math.min(1, dt * 14); pointe[1] += (cible[1] - pointe[1]) * Math.min(1, dt * 14);
+  const dx = pointe[0] - EPAULE[0], dy = pointe[1] - EPAULE[1], a = Math.atan2(dy, dx), L = 150;
+  $('brasD').setAttribute('transform', `translate(${EPAULE[0]} ${EPAULE[1]}) rotate(${a * 180 / Math.PI})`);
+  const mx = EPAULE[0] + Math.cos(a) * L + Math.cos(a + 1.57) * 14, my = EPAULE[1] + Math.sin(a) * L + Math.sin(a + 1.57) * 14;
+  const pb = $('pinceau'); pb.setAttribute('x1', mx); pb.setAttribute('y1', my); pb.setAttribute('x2', pointe[0]); pb.setAttribute('y2', pointe[1]);
+  const pt = $('pointe'); pt.setAttribute('cx', pointe[0]); pt.setAttribute('cy', pointe[1]);
+  pt.setAttribute('fill', cours && cours.phase === 'pinceau' ? ['#e0244a', '#2a8cff', '#ffd84a', '#3cc85a', '#a040e0'][Math.floor(performance.now() / 900) % 5] : '#333');
+  // les yeux regardent le pinceau
+  const ex = Math.max(-1, Math.min(1, dx / 400)) * 5, ey = Math.max(-1, Math.min(1, dy / 400)) * 5;
+  $('pupG').setAttribute('x', 208 + ex); $('pupG').setAttribute('y', 1058 + ey); $('pupD').setAttribute('x', 248 + ex); $('pupD').setAttribute('y', 1058 + ey); }
+
+// ---------- boucle ----------
+let tPrec = performance.now();
+function boucle(now){
+  const dt = Math.min(.1, (now - tPrec) / 1000); tPrec = now;
+  turbo = Math.max(0, turbo - dt * .22);
+  const vit = (S.vitesse || 1) * (1 + turbo) * (S.file.length > 8 ? 1.5 : S.file.length > 4 ? 1.2 : 1);
+  $('jauge').firstElementChild.style.width = Math.min(100, turbo / 2 * 100) + '%';
+  $('jTxt').textContent = turbo > .05 ? `❤️ PINCEAU TURBO ×${(1 + turbo).toFixed(1)}` : '❤️ likes = pinceau plus rapide';
+  if (!cours && S.file.length) suivant();
+  if (cours && cours.traits){
+    cours.t += dt * vit;
+    if (cours.phase === 'crayon' || cours.phase === 'pinceau'){
+      const tr = cours.traits, dur = DUREE[cours.phase], parTrait = dur / tr.length, m = (cours.phase === 'crayon' ? maskS : maskC).getContext('2d');
+      let reste = dt * vit;
+      while (reste > 0 && cours.i < tr.length){ const t = tr[cours.i], du = Math.min(1 - cours.u, reste / parTrait), u0 = cours.u;
+        cours.u += du; reste -= du * parTrait; traceMorceau(m, t, u0, cours.u); const [x, y] = surQ(t, cours.u); cible = [TOILE[0] + Math.max(10, Math.min(W - 10, x)), TOILE[1] + Math.max(10, Math.min(W - 10, y))];
+        if (cours.u >= 1){ cours.i++; cours.u = 0; } }
+      if (cours.i >= tr.length){
+        if (cours.phase === 'crayon'){ maskS.getContext('2d').fillRect(0, 0, W, W); Object.assign(cours, { phase: 'pinceau', traits: traitsPinceau(), i: 0, u: 0, t: 0 }); dit('et maintenant… la couleur ! 🎨', 2500); }
+        else { cours.phase = 'fin'; cours.t = 0; } } }
+    else if (cours.phase === 'fin'){ const g = maskC.getContext('2d'); g.globalAlpha = Math.min(1, dt * 3); g.fillRect(0, 0, W, W); g.globalAlpha = 1; cible = [TOILE[0] + W / 2 + Math.sin(now / 120) * 200, TOILE[1] + W - 40];
+      if (cours.t > DUREE.fin) termine(); }
+    else if (cours.phase === 'expo'){ cible = [TOILE[0] - 30, TOILE[1] + W + 40]; if (cours.t > DUREE.expo / Math.max(1, vit * .8)){ $('toile').classList.remove('expo'); cours = null; suivant(); } } }
+  else if (!cours){ cible = [TOILE[0] + W / 2 + Math.sin(now / 900) * 120, TOILE[1] + W / 2 + Math.cos(now / 700) * 80]; }
+  posePinceau(dt); compose();
+  requestAnimationFrame(boucle); }
+
+// ---------- événements du live ----------
+const faits = new Map();   // pseudo → heure du dernier portrait (pas de 2e portrait avant 10 min)
+const dansFile = id => S.file.some(p => p.id === id) || (cours && cours.p.id === id);
+function rejoint(nom, id, ava){ if (dansFile(id)) return false; if (Date.now() - (faits.get(id) || 0) < 600000) return false;
+  if (S.file.length >= 200) return false;
+  S.file.push({ nom, id, ava, style: 'normal' }); sauve(); majFile(); sonDing();
+  if (S.file.length > 1 || cours) popup(`${esc(nom)}<small>📋 place n°${S.file.length} dans la file</small>`, ava, '', 2200); return true; }
+function onChat(nom, id, txt, ava){ rejoint(nom, id, ava); }
+function onLikes(nom, n){ turbo = Math.min(2, turbo + n * .03); }
+function onCadeau(nom, id, ava, cadeau, diamants){
+  const style = diamants >= 100 ? 'neon' : diamants >= 30 ? 'or' : 'normal';
+  if (cours && cours.p.id === id){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci ❤️ turbo sur ton portrait !</small>`, ava, 'rose', 3000); turbo = 2; return; }
+  let p = S.file.find(x => x.id === id);
+  if (p) S.file.splice(S.file.indexOf(p), 1); else p = { nom, id, ava, style: 'normal' };
+  if (style === 'neon' || (style === 'or' && p.style === 'normal')) p.style = style;
+  faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing();
+  popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>⚡ passe devant${p.style !== 'normal' ? ` · portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'}` : ''} !</small>`, ava, 'rose', 3500); }
+function onAbonne(nom, ava){ popup(`❤️ merci ${esc(nom)} !<small>bienvenue dans l'atelier</small>`, ava, 'vert', 2600); }
+
+// ---------- TikFinity ----------
+const nomDe = d => d?.nickname || d?.uniqueId || d?.user?.nickname || d?.user?.uniqueId || 'quelqu\'un';
+const idDe = d => String(d?.uniqueId || d?.userId || d?.user?.uniqueId || d?.user?.userId || nomDe(d));
+function avaDe(d){ const u = d?.profilePictureUrl || d?.user?.profilePictureUrl || d?.userDetails?.profilePictureUrls?.[0] || ''; return /^https:\/\//.test(u) ? u : ''; }
+const ADMINS = (P.get('admin') || '').toLowerCase().split(',').map(x => x.trim().replace(/^@/, '')).filter(Boolean);
+const suivis = new Set(), cadeauxVus = new Set(), combos = new Map();
+function traite(ev, d){ ev = String(ev || '').toLowerCase();
+  if (ev === 'chat' && ADMINS.length){ const qui = [d?.uniqueId, d?.nickname].map(x => String(x || '').toLowerCase()), c = String(d?.comment || '').trim().toLowerCase();
+    if (c.startsWith('!') && qui.some(q => ADMINS.includes(q))) return commande(c.slice(1).split(/\s+/)[0]); }
+  const social = ev === 'social' ? String(d?.displayType || d?.label || '') : '';
+  if (ev === 'follow' || /follow/i.test(social)){ const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d)); }
+  else if (ev === 'gift') cadeauRecu(d);
+  else if (ev === 'like') onLikes(nomDe(d), +d?.likeCount || 1);
+  else if (ev === 'chat') onChat(nomDe(d), idDe(d), String(d?.comment || ''), avaDe(d)); }
+function cadeauRecu(d){
+  const mid = d?.msgId || d?.messageId || d?.eventId; if (mid){ if (cadeauxVus.has(mid)) return; cadeauxVus.add(mid); if (cadeauxVus.size > 3000) cadeauxVus.clear(); }
+  const cle = idDe(d) + '|' + (d?.giftId ?? d?.giftName ?? '?'), n = Math.max(1, +d?.repeatCount || 1);
+  let c = combos.get(cle); if (!c){ c = { compte: 0, t: 0, timer: 0, attente: null }; combos.set(cle, c); }
+  clearTimeout(c.timer); c.attente = { d, n };
+  if (d?.giftType === 1 && (d?.repeatEnd === false || d?.repeatEnd === 0)){ c.timer = setTimeout(() => finCombo(c), 4000); return; }
+  finCombo(c); }
+function finCombo(c){ const a = c.attente; c.attente = null; if (!a) return; const now = performance.now();
+  const delta = a.n > c.compte ? a.n - c.compte : (a.n === c.compte && now - c.t < 15000 ? 0 : a.n); c.compte = a.n; c.t = now; if (delta <= 0) return;
+  const d = a.d; onCadeau(nomDe(d), idDe(d), avaDe(d), `${delta > 1 ? delta + '× ' : ''}${d?.giftName || 'cadeau'}`, (+d?.diamondCount || 1) * delta); }
+let nbRecus = 0;
+function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch (e) { return setTimeout(connecte, 3000); }
+  const e = $('etat');
+  ws.onopen = () => { e.textContent = 'TikFinity : connecté ✓'; e.style.borderColor = '#3dff8a'; };
+  ws.onclose = () => { e.textContent = 'TikFinity : déconnecté ✗'; e.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
+  ws.onmessage = m => { let ev = '?'; try { const j = JSON.parse(m.data); ev = j.event || j.type || '?'; traite(ev, j.data || j); } catch (_) {} nbRecus++; e.textContent = `TikFinity : connecté ✓ · reçus ${nbRecus} · dernier : ${ev}`; }; }
+if (!DEMO) connecte();
+
+// ---------- commandes (télécommande, chat ?admin=, clavier) ----------
+const cmdVues = new Set();
+function commande(c){ c = String(c || '').toLowerCase(); const [cmd, idc] = c.split('|'); if (cmd === 'ack' || cmd === 'jeu') return;
+  if (idc){ if (cmdVues.has(idc)) return; cmdVues.add(idc); postePanneau(`ack|${idc}|${cmd}`); }
+  if (cmd === 'suivant'){ $('toile').classList.remove('expo'); cours = null; suivant(); popup('⏭️ portrait suivant', '', '', 1500); }
+  else if (cmd === 'fini'){ if (cours && cours.traits && cours.phase !== 'expo') termine(); }
+  else if (cmd === 'vite'){ S.vitesse = Math.min(3, (S.vitesse || 1) + .25); sauve(); popup(`🐇 vitesse ×${S.vitesse.toFixed(2)}`, '', '', 1500); }
+  else if (cmd === 'lent'){ S.vitesse = Math.max(.5, (S.vitesse || 1) - .25); sauve(); popup(`🐢 vitesse ×${S.vitesse.toFixed(2)}`, '', '', 1500); }
+  else if (cmd === 'vider'){ S.file = []; sauve(); majFile(); popup('🧹 file vidée', '', '', 1500); }
+  else if (cmd === 'test'){ for (let i = 0; i < 3; i++) faux(); }
+  else if (cmd === 'zero'){ S.nJour = 0; S.galerie = []; faits.clear(); sauve(); majFile(); majGalerie(); popup('♻️ compteur et galerie remis à zéro', '', '', 2000); } }
+const CLE_P = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, ''), SUJET = 'atelier/' + CLE_P, NTFY = 'https://ntfy.sh/atelier-' + CLE_P;
+let mq = null, wsOk = false, dernierPoll = Math.floor(Date.now() / 1000);
+function postePanneau(txt){ if (!CLE_P) return; if (mq && mq.connected) return mq.publish(SUJET, txt); fetch(NTFY, { method: 'POST', body: txt }).catch(() => {}); }
+let annonce = 0;
+function connecteP(){ if (annonce === 1) return; annonce = 1; popup('📱 télécommande connectée ✓', '', 'vert', 2200); postePanneau('jeu|x'); }
+if (CLE_P){
+  const sc = document.createElement('script'); sc.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+  sc.onload = () => { try { mq = mqtt.connect('wss://public.cloud.shiftr.io', { username: 'public', password: 'public', clientId: 'atelier-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 4000 });
+    mq.on('connect', () => { mq.subscribe(SUJET); connecteP(); }); mq.on('message', (t, m) => commande(String(m))); } catch (e) {} };
+  document.head.appendChild(sc);
+  (function ecoute(){ let ws; try { ws = new WebSocket(`wss://ntfy.sh/atelier-${CLE_P}/ws`); } catch (e) { return setTimeout(ecoute, 5000); }
+    ws.onopen = () => { wsOk = true; connecteP(); }; ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') commande(m.message); } catch (_) {} };
+    ws.onclose = () => { wsOk = false; setTimeout(ecoute, 4000); }; })();
+  (async function poll(){ if (!wsOk && !(mq && mq.connected)){ try { const r = await fetch(`${NTFY}/json?poll=1&since=${dernierPoll}`); if (r.ok){ connecteP();
+      for (const l of (await r.text()).split('\n')){ if (!l.trim()) continue; try { const m = JSON.parse(l); if (m.event === 'message'){ dernierPoll = Math.max(dernierPoll, m.time); commande(m.message); } } catch (_) {} } } } catch (e) {} }
+    setTimeout(poll, 12000); })(); }
+try { const bc = new BroadcastChannel('atelier-abdel'); bc.onmessage = e => commande(e.data); } catch (e) {}
+
+// ---------- mode test (?demo ou touches) ----------
+const PSEUDOS = ['yanis_93', 'lea.mtl', 'kenza_off', 'noah.zz', 'ines💫', 'rayan_pro', 'lina.b', 'mehdi_75', 'sarah.k', 'adam.yt', 'nour_77', 'zoe.dsn'];
+function visageTest(){ const h = Math.floor(rnd(0, 360)), peau = ['#f1c7a0', '#d9a477', '#a8714a', '#7a4a2a'][Math.floor(rnd(0, 4))], ch = ['#2a1a10', '#6a3a1a', '#d8a040', '#111'][Math.floor(rnd(0, 4))];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="hsl(${h},60%,70%)"/><ellipse cx="100" cy="215" rx="85" ry="70" fill="hsl(${(h + 180) % 360},55%,45%)"/><rect x="85" y="130" width="30" height="30" fill="${peau}"/><ellipse cx="100" cy="95" rx="48" ry="56" fill="${peau}"/><path d="M50 90 Q55 30 100 34 Q148 32 150 92 Q140 55 100 58 Q62 56 50 90Z" fill="${ch}"/><circle cx="82" cy="98" r="6" fill="#222"/><circle cx="118" cy="98" r="6" fill="#222"/><path d="M84 124 Q100 136 116 124" stroke="#7a2a20" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(svg); }
+const idTest = () => 'test' + Math.random();
+function faux(){ traite('chat', { nickname: PSEUDOS[Math.floor(rnd(0, PSEUDOS.length))] + Math.floor(rnd(0, 99)), uniqueId: idTest(), comment: 'moi !', profilePictureUrl: '' }); const p = S.file[S.file.length - 1]; if (p && !p.ava) p.ava = visageTest(); majFile(); }
+addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase();
+  if (k === 't') faux();
+  if (k === 'l') traite('like', { nickname: 'test', likeCount: 15 });
+  if (k === 'g'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Rose', diamondCount: 1 }); }
+  if (k === 'k'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Donut', diamondCount: 30 }); }
+  if (k === 'm'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Lion', diamondCount: 500 }); }
+  if (k === 'n') commande('suivant'); if (k === 'f') commande('fini'); });
+addEventListener('pointerdown', audio);
+if (DEMO){ for (let i = 0; i < 6; i++) setTimeout(faux, 500 + i * 500); setInterval(faux, 7000); setInterval(() => traite('like', { nickname: 'test', likeCount: Math.floor(rnd(3, 15)) }), 1500); }
+
+// zombies qui passent au loin (décor de La Horde)
+(function passants(){ const box = $('passants');
+  for (let i = 0; i < 4; i++){ const z = document.createElement('div'); const d = rnd(26, 40), y = rnd(1238, 1262);
+    z.style.cssText = `position:absolute;left:0;top:${y}px;animation:marche ${d}s linear ${-rnd(0, d)}s infinite;${Math.random() < .5 ? '' : ''}`;
+    z.innerHTML = `<div style="animation:clopin .8s ease-in-out infinite"><svg width="34" height="52" viewBox="0 0 34 52" style="position:static"><rect x="9" y="0" width="16" height="16" rx="3" fill="#7bab5a"/><rect x="7" y="16" width="20" height="20" rx="3" fill="#4a5a6a"/><rect x="24" y="18" width="14" height="6" fill="#7bab5a"/><rect x="8" y="36" width="7" height="16" fill="#3a3d33"/><rect x="19" y="36" width="7" height="16" fill="#3a3d33"/></svg></div>`;
+    box.append(z); } })();
+
+majFile(); majGalerie(); bulleRepos();
+requestAnimationFrame(boucle);
+window.__atelier = { S, commande, traite, etat: () => cours && { phase: cours.phase, nom: cours.p.nom, i: cours.i } };
+</script>
+</body>
+</html>

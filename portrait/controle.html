@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>L'Atelier d'Abdel — télécommande</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1622;color:#fff;padding:16px;max-width:560px;margin:auto}
+h1{font-size:24px;margin:6px 0 4px}
+p.sous{opacity:.75;font-size:14px;margin-bottom:14px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:800 19px system-ui,sans-serif;color:#fff;border:3px solid rgba(255,255,255,.85);border-radius:18px;padding:20px 8px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96);filter:brightness(1.3)}
+button small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top:4px}
+.rouge{background:#b0001e}.or{background:#c98a00}.bleu{background:#1b5fb0}.vert{background:#1d7a32}.violet{background:#5a2cb0}.gris{background:#3a4350}
+.large{grid-column:span 2}
+#etat{margin:14px 0;padding:10px 12px;border-radius:12px;background:#132233;font-size:14px;min-height:40px}
+.carte{margin-top:18px;padding:14px;border-radius:14px;background:#132233;font-size:14px;line-height:1.45}
+.carte code{display:block;margin:8px 0;padding:10px;border-radius:8px;background:#000;word-break:break-all;font-size:13px;user-select:all}
+.carte button{padding:10px;font-size:15px;border-radius:12px;margin-top:4px;width:100%}
+</style>
+</head>
+<body>
+<h1>🎨 L'Atelier d'Abdel · télécommande</h1>
+<p class="sous">Les boutons agissent sur le jeu affiché dans TikTok Live Studio, depuis ton téléphone ou un 2e écran.</p>
+<div class="grille">
+  <button class="rouge large" data-c="suivant">⏭️ PORTRAIT SUIVANT<small>passe la personne en cours</small></button>
+  <button class="or" data-c="fini">⚡ FINIR<small>termine le portrait en cours</small></button>
+  <button class="violet" data-c="test">👀 3 TESTS<small>faux spectateurs</small></button>
+  <button class="vert" data-c="vite">🐇 PLUS VITE<small>Abdel peint plus vite</small></button>
+  <button class="bleu" data-c="lent">🐢 PLUS LENT<small>Abdel prend son temps</small></button>
+  <button class="gris" data-c="vider" data-confirme="1">🧹 VIDER LA FILE<small>enlève tout le monde</small></button>
+  <button class="gris" data-c="zero" data-confirme2="1">♻️ COMPTEUR À ZÉRO<small>et vide la galerie</small></button>
+</div>
+<div id="etat">Prêt.</div>
+<div id="connexion" style="font-size:13px;opacity:.8;margin:-6px 0 10px">🟠 relais en connexion…</div>
+<div class="carte">
+  <b>1. Adresse du jeu à mettre dans TikTok Live Studio</b> (une seule fois) :
+  <code id="lienJeu"></code>
+  <button class="gris" id="copier">📋 Copier l'adresse</button>
+</div>
+<div class="carte">
+  <b>2. Ouvre cette page sur ton téléphone</b> avec ce lien (garde-le pour toi) :
+  <code id="lienPanneau"></code>
+  <button class="gris" id="nouvelle">🔑 Changer de clé secrète</button>
+</div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+let cle = (P.get('cle') || localStorage.getItem('zombie-cle') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+function nouvelleCle(){ const a = new Uint8Array(9); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''); }
+function maj(){ if (!cle) cle = nouvelleCle(); localStorage.setItem('zombie-cle', cle);
+  const base = location.href.replace(/controle\.html.*$/, '');
+  document.getElementById('lienJeu').textContent = base + '?cle=' + cle;
+  document.getElementById('lienPanneau').textContent = base + 'controle.html?cle=' + cle; history.replaceState(null, '', 'controle.html?cle=' + cle); }
+maj();
+const etat = document.getElementById('etat');
+let bc = null; try { bc = new BroadcastChannel('atelier-abdel'); } catch(e){}
+// relais 1 : MQTT public (principal) · relais 2 : ntfy.sh (secours)
+let mq = null, attente = new Map(), jeuVu = 0;
+function connecteMqtt(){ try { mq = mqtt.connect('wss://public.cloud.shiftr.io', { username:'public', password:'public', clientId:'tel-' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 3000 });
+  mq.on('connect', () => { mq.subscribe('atelier/' + cle); majConnexion(); }); mq.on('close', majConnexion);
+  mq.on('message', (t, m) => { const [k, id, cmd] = String(m).split('|');
+    if (k === 'jeu'){ jeuVu = Date.now(); majConnexion(); }
+    if (k === 'ack' && attente.has(id)){ jeuVu = Date.now(); etat.textContent = '✅ ' + attente.get(id) + ' : reçu par le jeu (' + new Date().toLocaleTimeString() + ')'; attente.delete(id); majConnexion(); } }); } catch(e){} }
+function majConnexion(){ const c = document.getElementById('connexion'); if (!c) return;
+  c.textContent = (mq && mq.connected ? '🟢 relais connecté' : '🟠 relais en connexion…') + (jeuVu ? ' · 🎮 jeu vu à ' + new Date(jeuVu).toLocaleTimeString() : ''); }
+if (window.mqtt) connecteMqtt();
+async function envoie(c, lib){
+  const id = Math.random().toString(36).slice(2, 10); c = c + '|' + id;   // identifiant : la commande n'est jouée qu'une fois
+  if (bc) bc.postMessage(c);
+  attente.set(id, lib); etat.textContent = '⏳ ' + lib + '…';
+  let ok = false;
+  if (mq && mq.connected){ mq.publish('atelier/' + cle, c); ok = true; etat.textContent = '📤 ' + lib + ' envoyé…'; }
+  try { const r = await fetch('https://ntfy.sh/atelier-' + cle, { method:'POST', body:c }); ok = ok || r.ok; } catch(e){}
+  if (!ok) etat.textContent = '⚠️ envoi impossible : vérifie ta connexion internet (essaie en 4G)';
+  setTimeout(() => { if (attente.has(id)){ attente.delete(id); etat.textContent = '⚠️ ' + lib + ' envoyé, mais le jeu n\'a pas répondu : actualise la source de l\'atelier dans LIVE Studio (adresse avec ?cle=' + cle + ')'; } }, 8000); }
+document.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
+  const lib = b.firstChild.textContent.trim();
+  if (b.dataset.confirme && !confirm('Vider toute la file d\'attente ?')) return;
+  if (b.dataset.confirme2 && !confirm('Remettre le compteur à zéro et vider la galerie ?')) return;
+  if (navigator.vibrate) navigator.vibrate(30); envoie(b.dataset.c, lib); });
+document.getElementById('copier').onclick = () => navigator.clipboard?.writeText(document.getElementById('lienJeu').textContent).then(() => etat.textContent = '📋 adresse copiée');
+document.getElementById('nouvelle').onclick = () => { if (!confirm("Nouvelle clé : il faudra remettre la nouvelle adresse dans TikTok Live Studio. Continuer ?")) return; cle = nouvelleCle(); maj(); etat.textContent = '🔑 nouvelle clé créée'; };
+</script>
+</body>
+</html>
