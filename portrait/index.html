@@ -284,9 +284,24 @@ const STYLES = {
   or:     { s: 'grayscale(1) sepia(.6) contrast(2) brightness(1.15)', c: 'sepia(.35) saturate(1.5) contrast(1.15)' },
   neon:   { s: 'grayscale(1) contrast(2.4) brightness(1.1) invert(1)', c: 'saturate(2.3) contrast(1.3) hue-rotate(40deg)' },
 };
-function dessineCouvrant(g, src, filtre){ g.save(); g.clearRect(0, 0, W, W); g.filter = filtre;
+// Safari (iPhone/Mac) ne connaît pas ctx.filter : on refait les effets avec des modes de fusion
+const FILTRE_OK = !P.has('nofiltre') && (() => { try { const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.fillStyle = '#f00'; g.fillRect(0, 0, 2, 2); const d = g.getImageData(0, 0, 1, 1).data; return Math.abs(d[0] - d[1]) < 40; } catch (e) { return false; } })();
+const copie = mk();
+function fusion(g, op, coul, a = 1){ g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; g.fillStyle = coul; g.fillRect(0, 0, W, W); g.restore(); }
+function soiMeme(g, op, a){ const c = copie.getContext('2d'); c.clearRect(0, 0, W, W); c.drawImage(g.canvas, 0, 0); g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; g.drawImage(copie, 0, 0); g.restore(); }
+const EFFETS = {
+  's-normal': g => { fusion(g, 'saturation', '#808080'); soiMeme(g, 'overlay', 1); soiMeme(g, 'overlay', .7); fusion(g, 'screen', '#fff', .18); },
+  's-or':     g => { fusion(g, 'saturation', '#808080'); soiMeme(g, 'overlay', 1); fusion(g, 'color', '#c8963c', .55); fusion(g, 'screen', '#fff', .12); },
+  's-neon':   g => { fusion(g, 'saturation', '#808080'); soiMeme(g, 'overlay', 1); soiMeme(g, 'overlay', .8); fusion(g, 'difference', '#fff'); },
+  'c-normal': g => { soiMeme(g, 'overlay', .3); },
+  'c-or':     g => { fusion(g, 'color', '#dcaa3c', .35); soiMeme(g, 'overlay', .35); },
+  'c-neon':   g => { fusion(g, 'hue', '#ff00d4', .45); fusion(g, 'saturation', '#ff0000', .6); soiMeme(g, 'overlay', .45); },
+};
+function dessineCouvrant(g, src, filtre, effet){ g.save(); g.clearRect(0, 0, W, W); if (FILTRE_OK) g.filter = filtre;
   const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, k = Math.max(W / sw, W / sh) * 1.02;
-  g.drawImage(src, (W - sw * k) / 2, (W - sh * k) / 2, sw * k, sh * k); g.restore(); }
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, W);
+  g.drawImage(src, (W - sw * k) / 2, (W - sh * k) / 2, sw * k, sh * k); g.restore();
+  if (!FILTRE_OK) EFFETS[effet]?.(g); }
 function avatarLettre(nom){ const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d');
   const h = [...String(nom)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360;
   g.fillStyle = `hsl(${h},65%,55%)`; g.fillRect(0, 0, 300, 300); g.fillStyle = `hsl(${h},70%,85%)`; g.beginPath(); g.arc(150, 120, 70, 0, 7); g.fill(); g.beginPath(); g.arc(150, 330, 130, 0, 7); g.fill();
@@ -319,7 +334,7 @@ async function demarre(p){
   const im = (await chargeImage(p.ava)) || avatarLettre(p.nom);
   if (!cours || cours.p !== p) return;
   const st = STYLES[p.style] || STYLES.normal;
-  dessineCouvrant(srcS.getContext('2d'), im, st.s); dessineCouvrant(srcC.getContext('2d'), im, st.c);
+  const sty = STYLES[p.style] ? p.style : 'normal'; dessineCouvrant(srcS.getContext('2d'), im, st.s, 's-' + sty); dessineCouvrant(srcC.getContext('2d'), im, st.c, 'c-' + sty);
   maskS.getContext('2d').clearRect(0, 0, W, W); maskC.getContext('2d').clearRect(0, 0, W, W);
   Object.assign(cours, { phase: 'crayon', t: 0, traits: traitsCrayon(), i: 0, u: 0, fond: 0 }); }
 function suivant(){ if (S.file.length){ const p = S.file.shift(); sauve(); majFile(); demarre(p); } else { cours = null; $('nom').textContent = "L'Atelier d'Abdel"; $('toile').className = ''; bulleRepos(); } }
