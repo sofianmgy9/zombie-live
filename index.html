@@ -180,6 +180,7 @@ const vusRecents = new Map();
 function vu(id){ if (id) vusRecents.set(id, performance.now()); }
 function nbSpect(){ const now = performance.now(); if (spect && now - spectT < 180000) return spect;
   let n = 0; for (const [k,t] of vusRecents){ if (now - t < 180000) n++; else vusRecents.delete(k); } return Math.max(DEMO ? 20 : 4, n*3); }   // sans le chiffre TikTok : estimation d'après les gens actifs
+function vraiSpect(){ return spect && performance.now() - spectT < 180000 ? spect : 0; }   // seulement le vrai chiffre TikTok (jamais d'estimation à l'écran)
 function facteurHorde(){ const f = P.get('horde'); if (f) return +f * hordeMul; return Math.max(1, Math.min(2, .8 + nbSpect()/40)) * hordeMul; }
 // ---------- record (gardé d'un live à l'autre) ----------
 const CLE_REC = 'zombie-live-record';
@@ -537,7 +538,7 @@ function majRempart(){ const box = $('defs'), a = actifs(), vus = new Set();
   ecrit('attente', a.length ? (r ? `⏳ file d'attente : ${r}` : '') : '💬 écris « go » dans le chat pour monter sur le rempart !'); }
 function dessineHud(){ majRempart();
   const pc = G.pv / M().pv * 100, nz = zombies.length + (boss ? 1 : 0);
-  ecrit('lNuit', G.phase === 'aube' ? `☀️ AUBE · nuit ${G.nuit+1} dans ${Math.max(0, Math.ceil((G.aubeFin - performance.now())/1000))} s` : `🌙 NUIT ${G.nuit} · 🧟 ${nz} · 👥 ${nbSpect()} en live`);
+  ecrit('lNuit', G.phase === 'aube' ? `☀️ AUBE · nuit ${G.nuit+1} dans ${Math.max(0, Math.ceil((G.aubeFin - performance.now())/1000))} s` : `🌙 NUIT ${G.nuit} · 🧟 ${nz}${vraiSpect() ? ` · 👥 ${vraiSpect()} en live` : ''}`);
   ecrit('nPv', `🧱 ${Math.round(pc)}%`); largeur('bPv', pc); ecrit('lPv', `BARRICADE EN ${M().nom} · ${Math.ceil(G.pv)} / ${M().pv}`);
   ecrit('menace', pc < 30 ? 'ombre danger' : 'ombre', 'className');
   ecrit('nObj', `${OBJ.n} / ${OBJ.but}`); largeur('bObj', OBJ.n/OBJ.but*100); ecrit('rObj', `💀 zombies tués → ${OBJ_REC[OBJ.palier % OBJ_REC.length]}`);
@@ -658,7 +659,7 @@ function majCouronne(){ let best = null; for (const s of actifs()) if ((s.kills|
     if (roi){ const now = performance.now(); if (now - roiT > 45000){ roiT = now; popup('info', '👑 ' + roi.nom, `prend la couronne : ${roi.kills} zombies tués`, 2200, roi.ava || '', 'roi'); dire('couronne', false, 120000); } } }
   if (roi) etiqSurv(roi); }
 setInterval(majCouronne, 1000);
-setInterval(() => { const f = facteurHorde(); if (f - hordeAnnonce >= .5 && hordeAnnonce){ popup('alerte', `👀 ${nbSpect()} DANS LE LIVE`, `la horde grossit : ×${f.toFixed(1)} zombies 😱`, 2600, '', 'horde'); dire('horde', false, 180000); }
+setInterval(() => { const f = facteurHorde(); if (f - hordeAnnonce >= .5 && hordeAnnonce){ popup('alerte', vraiSpect() ? `👀 ${vraiSpect()} DANS LE LIVE` : '👀 LA HORDE GROSSIT', `la horde grossit : ×${f.toFixed(1)} zombies 😱`, 2600, '', 'horde'); dire('horde', false, 180000); }
   if (f - hordeAnnonce >= .5 || hordeAnnonce - f >= .5 || !hordeAnnonce) hordeAnnonce = f; majHud(); }, 15000);
 const distBarr = (x, z) => BZ - z;
 let XV = 0;   // demi-largeur visible au niveau de la barricade (calculée au premier passage)
