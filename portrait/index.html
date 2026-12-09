@@ -186,9 +186,63 @@ function sauve(){ try { localStorage.setItem(CLE, JSON.stringify({ ...S, file: S
 
 // ---------- sons (petits, générés) ----------
 let ac = null;
-function audio(){ if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === 'suspended') ac.resume(); }
+function audio(){ if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === 'suspended') ac.resume(); if (ac) chargeVoix(); }
 function bip(f, d = .12, v = .12, type = 'sine', t0 = 0){ if (!ac) return; const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); }
+
+// ---------- voix d'Abdel (24 répliques, voix « Hugo ») ----------
+const TXT = ['', 'Bienvenue dans mon atelier. Écris un commentaire, et je dessine ta photo de profil.', 'Qui veut son portrait ? Écris un message dans le chat.',
+  'Bouge pas. Je te dessine.', 'Allez, à toi. Fais-moi ton plus beau sourire.', 'Suivant ! Ne bouge plus, ça commence.', 'Le croquis est prêt. Maintenant, la couleur.',
+  'Un peu de couleur, et c\'est parfait.', 'Et voilà ! Magnifique.', 'Chef-d\'œuvre. Je suis trop fort.', 'Terminé ! Il est trop beau, ce portrait.',
+  'Voilà ton portrait. Il va direct dans la galerie.', 'Il y a du monde dans la file. Je me dépêche.', 'Les likes, ça me donne des ailes. Le pinceau va plus vite.',
+  'Continuez les likes, je peins à toute vitesse !', 'Merci pour le cadeau ! Tu passes devant.', 'Un portrait doré ! Merci, t\'es un boss.', 'Un portrait néon ! Ça va briller.',
+  'Personne dans la file… Écris un commentaire, et c\'est ton tour.', 'Mon pinceau s\'ennuie. Qui veut être dessiné ?', 'Like l\'écran pour que je peigne plus vite.',
+  'Un cadeau, et ton portrait passe en premier.', 'Merci pour l\'abonnement ! Bienvenue dans l\'atelier.', 'Merci frérot. Content de t\'avoir avec nous.',
+  'Partage le live à tes potes, ils auront leur portrait aussi.'];
+const VOIX = { debut:[1,2], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13,14], cadeau:[15], or:[16], neon:[17], vide:[18,19,2], relance:[20,21,24,2], abonne:[22,23] };
+const vBuf = {}, vDerniere = {}, vFile = []; let vParle = false, vFin = 0, vPrec = 0;
+function chargeVoix(){ if (!ac || chargeVoix.ok) return; chargeVoix.ok = true;
+  for (let i = 1; i < TXT.length; i++) fetch(`voix/a${String(i).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { vBuf[i] = buf; }).catch(() => {}); }
+function parle(cat, prio = false, attente = 0){ if (S.voix === false) return false; const ids = VOIX[cat]; if (!ids) return false; const now = performance.now();
+  if (now - (vDerniere[cat] || -1e9) < attente * 1000) return false;
+  if (vParle && !prio) { if (vFile.length < 2) vFile.push(cat); return true; }
+  let id; do { id = ids[Math.floor(Math.random() * ids.length)]; } while (ids.length > 1 && id === vPrec);
+  vDerniere[cat] = now; vPrec = id; joue(id, prio); return true; }
+function joue(id, prio){ audio(); if (prio && vParle) vFile.length = 0;
+  dit('🗣️ ' + TXT[id], 0); vParle = true;
+  const fin = () => { if (!vParle) return; vParle = false; vFin = performance.now(); clearTimeout(bulleT); bulleT = setTimeout(bulleRepos, 1200); const c = vFile.shift(); if (c) setTimeout(() => parle(c), 400); };
+  if (ac && vBuf[id]){ const src = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.1; src.buffer = vBuf[id]; src.connect(g).connect(ac.destination); src.onended = fin; src.start(); duck(true, vBuf[id].duration); setTimeout(fin, vBuf[id].duration * 1000 + 400); }
+  else { const el = new Audio(`voix/a${String(id).padStart(2, '0')}.mp3`); el.onended = el.onerror = fin; duck(true, 4); el.play().catch(fin); setTimeout(fin, 7000); } }
+
+// ---------- musique d'ambiance (générée en direct, libre de droits) ----------
+let mGain = null, mOn = false, mNext = 0, mPas = 0;
+const BPM = 78, PAS = 60 / BPM / 2;   // croches
+const ACC = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];   // Fa7M · Mi m7 · Ré m7 · Do7M
+const MEL = [72, null, 69, null, 67, 69, null, null, 72, null, 74, 72, 69, null, 67, null];
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+function duck(on, d = 3){ if (!mGain || !ac) return; const t = ac.currentTime, v = (S.volMusique ?? .5) * .5; mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(v * .3, t, .08); mGain.gain.setTargetAtTime(v, t + d + .2, .4); }
+function note(f, t, d, v, type = 'sine', fc = 1800, dest = mGain){ const o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
+  o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = fc; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+  o.connect(fl).connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
+let bruitBuf = null;
+function bruit(t, d, v, fc, type = 'highpass'){ if (!bruitBuf){ bruitBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = bruitBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter(); s.buffer = bruitBuf; fl.type = type; fl.frequency.value = fc;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(fl).connect(g).connect(mGain); s.start(t, Math.random() * .5); s.stop(t + d + .02); }
+function kick(t){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .18);
+  g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(mGain); o.start(t); o.stop(t + .32); }
+function planifie(){ if (!mOn || !ac) return;
+  while (mNext < ac.currentTime + .25){ const t = mNext, i = mPas % 64, mes = Math.floor(i / 16), pos = i % 16, acc = ACC[mes];
+    if (pos === 0 || pos === 7) acc.forEach((n, k) => { note(hz(n), t + k * .012, PAS * 7, .045, 'triangle', 1400); note(hz(n + 12), t + k * .012, PAS * 4, .012, 'sine', 2400); });
+    if (pos === 0 || pos === 6 || pos === 10) note(hz(acc[0] - 12), t, PAS * 3, .16, 'sine', 400);
+    if (pos === 0 || pos === 7 || pos === 10) kick(t);
+    if (pos === 4 || pos === 12) bruit(t, .16, .1, 1800, 'bandpass');
+    if (pos % 2 === 0) bruit(t + (pos % 4 === 2 ? PAS * .12 : 0), .05, pos % 4 === 2 ? .035 : .022, 7000);
+    const m = MEL[(pos + (mes % 2) * 3) % 16]; if (mes % 2 === 1 && m && Math.random() < .7) note(hz(m), t, PAS * 2.5, .03, 'sine', 3000);
+    if (Math.random() < .25) bruit(t + Math.random() * PAS, .02, .015, 3000);   // craquement vinyle
+    mNext += PAS * (pos % 2 ? .9 : 1.1); mPas++; }
+  setTimeout(planifie, 80); }
+function musique(on){ audio(); if (!ac) return; if (!mGain){ mGain = ac.createGain(); mGain.connect(ac.destination); }
+  mGain.gain.value = on ? (S.volMusique ?? .5) * .5 : 0; if (on && !mOn){ mOn = true; mNext = ac.currentTime + .1; planifie(); } else if (!on) mOn = false; }
 const sonFini = () => { audio(); [523, 659, 784, 1047].forEach((f, i) => bip(f, .25, .12, 'triangle', i * .09)); };
 const sonDing = () => { audio(); bip(880, .15, .1, 'sine'); bip(1320, .2, .08, 'sine', .07); };
 
@@ -261,6 +315,7 @@ async function demarre(p){
   cours = { p, phase: 'charge', t: 0 };
   $('nom').textContent = '🎨 ' + p.nom; $('toile').className = p.style === 'normal' ? '' : p.style;
   dit(p.style === 'normal' ? `bouge pas ${p.nom}, je te dessine 🎨` : `un portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'} pour ${p.nom} !`, 4000);
+  if (p.style !== 'normal') parle(p.style, true); else if (S.file.length >= 6) parle('file', false, 120) || parle('commence', false, 0); else parle('commence');
   const im = (await chargeImage(p.ava)) || avatarLettre(p.nom);
   if (!cours || cours.p !== p) return;
   const st = STYLES[p.style] || STYLES.normal;
@@ -272,7 +327,7 @@ function termine(){ if (!cours || !cours.traits) return; const p = cours.p;
   // on dévoile tout d'un coup
   for (const m of [maskS, maskC]){ const g = m.getContext('2d'); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, W); }
   cours.phase = 'expo'; cours.t = 0; $('toile').classList.add('expo'); sonFini();
-  grand(`🎨 PORTRAIT DE ${p.nom.toUpperCase()} !`, 3200); dit(['magnifique 😍', 'chef-d\'œuvre ! 🖼️', 'trop beau 🔥', 'tu brilles ✨'][Math.floor(Math.random() * 4)], 3500);
+  grand(`🎨 PORTRAIT DE ${p.nom.toUpperCase()} !`, 3200); dit(['magnifique 😍', 'chef-d\'œuvre ! 🖼️', 'trop beau 🔥', 'tu brilles ✨'][Math.floor(Math.random() * 4)], 3500); parle('fini', true);
   S.nJour++; S.galerie.unshift({ nom: p.nom, ava: p.ava, style: p.style }); S.galerie = S.galerie.slice(0, 6); faits.set(p.id, Date.now()); sauve(); majFile(); majGalerie(); }
 
 function compose(){
@@ -318,7 +373,7 @@ function boucle(now){
         cours.u += du; reste -= du * parTrait; traceMorceau(m, t, u0, cours.u); const [x, y] = surQ(t, cours.u); cible = [TOILE[0] + Math.max(10, Math.min(W - 10, x)), TOILE[1] + Math.max(10, Math.min(W - 10, y))];
         if (cours.u >= 1){ cours.i++; cours.u = 0; } }
       if (cours.i >= tr.length){
-        if (cours.phase === 'crayon'){ maskS.getContext('2d').fillRect(0, 0, W, W); Object.assign(cours, { phase: 'pinceau', traits: traitsPinceau(), i: 0, u: 0, t: 0 }); dit('et maintenant… la couleur ! 🎨', 2500); }
+        if (cours.phase === 'crayon'){ maskS.getContext('2d').fillRect(0, 0, W, W); Object.assign(cours, { phase: 'pinceau', traits: traitsPinceau(), i: 0, u: 0, t: 0 }); dit('et maintenant… la couleur ! 🎨', 2500); if (Math.random() < .6) parle('couleur'); }
         else { cours.phase = 'fin'; cours.t = 0; } } }
     else if (cours.phase === 'fin'){ const g = maskC.getContext('2d'); g.globalAlpha = Math.min(1, dt * 3); g.fillRect(0, 0, W, W); g.globalAlpha = 1; cible = [TOILE[0] + W / 2 + Math.sin(now / 120) * 200, TOILE[1] + W - 40];
       if (cours.t > DUREE.fin) termine(); }
@@ -335,16 +390,16 @@ function rejoint(nom, id, ava){ if (dansFile(id)) return false; if (Date.now() -
   S.file.push({ nom, id, ava, style: 'normal' }); sauve(); majFile(); sonDing();
   if (S.file.length > 1 || cours) popup(`${esc(nom)}<small>📋 place n°${S.file.length} dans la file</small>`, ava, '', 2200); return true; }
 function onChat(nom, id, txt, ava){ rejoint(nom, id, ava); }
-function onLikes(nom, n){ turbo = Math.min(2, turbo + n * .03); }
+function onLikes(nom, n){ const avant = turbo; turbo = Math.min(2, turbo + n * .03); if (avant < .8 && turbo >= .8 && cours) parle('likes', false, 90); }
 function onCadeau(nom, id, ava, cadeau, diamants){
   const style = diamants >= 100 ? 'neon' : diamants >= 30 ? 'or' : 'normal';
   if (cours && cours.p.id === id){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci ❤️ turbo sur ton portrait !</small>`, ava, 'rose', 3000); turbo = 2; return; }
   let p = S.file.find(x => x.id === id);
   if (p) S.file.splice(S.file.indexOf(p), 1); else p = { nom, id, ava, style: 'normal' };
   if (style === 'neon' || (style === 'or' && p.style === 'normal')) p.style = style;
-  faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing();
+  faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing(); parle(p.style === 'normal' ? 'cadeau' : p.style, true);
   popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>⚡ passe devant${p.style !== 'normal' ? ` · portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'}` : ''} !</small>`, ava, 'rose', 3500); }
-function onAbonne(nom, ava){ popup(`❤️ merci ${esc(nom)} !<small>bienvenue dans l'atelier</small>`, ava, 'vert', 2600); }
+function onAbonne(nom, ava){ popup(`❤️ merci ${esc(nom)} !<small>bienvenue dans l'atelier</small>`, ava, 'vert', 2600); parle('abonne', false, 20); }
 
 // ---------- TikFinity ----------
 const nomDe = d => d?.nickname || d?.uniqueId || d?.user?.nickname || d?.user?.uniqueId || 'quelqu\'un';
@@ -388,6 +443,10 @@ function commande(c){ c = String(c || '').toLowerCase(); const [cmd, idc] = c.sp
   else if (cmd === 'lent'){ S.vitesse = Math.max(.5, (S.vitesse || 1) - .25); sauve(); popup(`🐢 vitesse ×${S.vitesse.toFixed(2)}`, '', '', 1500); }
   else if (cmd === 'vider'){ S.file = []; sauve(); majFile(); popup('🧹 file vidée', '', '', 1500); }
   else if (cmd === 'test'){ for (let i = 0; i < 3; i++) faux(); }
+  else if (cmd === 'musique'){ S.musique = S.musique === false; sauve(); musique(S.musique); popup(S.musique ? '🎵 musique activée' : '🔇 musique coupée', '', '', 1500); }
+  else if (cmd === 'voix'){ S.voix = S.voix === false; sauve(); popup(S.voix ? '🗣️ Abdel parle' : '🤐 Abdel se tait', '', '', 1500); if (S.voix) parle('debut', true); }
+  else if (cmd === 'volplus' || cmd === 'volmoins'){ S.volMusique = Math.max(.1, Math.min(1, (S.volMusique ?? .5) + (cmd === 'volplus' ? .15 : -.15))); sauve(); musique(S.musique !== false); popup(`🎵 volume musique ${Math.round(S.volMusique * 100)} %`, '', '', 1500); }
+  else if (cmd === 'parle'){ parle('relance', true); }
   else if (cmd === 'zero'){ S.nJour = 0; S.galerie = []; faits.clear(); sauve(); majFile(); majGalerie(); popup('♻️ compteur et galerie remis à zéro', '', '', 2000); } }
 const CLE_P = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, ''), SUJET = 'atelier/' + CLE_P, NTFY = 'https://ntfy.sh/atelier-' + CLE_P;
 let mq = null, wsOk = false, dernierPoll = Math.floor(Date.now() / 1000);
@@ -432,6 +491,12 @@ if (DEMO){ for (let i = 0; i < 6; i++) setTimeout(faux, 500 + i * 500); setInter
     box.append(z); } })();
 
 majFile(); majGalerie(); bulleRepos();
+// son : démarre tout de suite (LIVE Studio / OBS autorisent le son), sinon au premier clic
+audio(); if (S.musique !== false) musique(true);
+setTimeout(() => parle('debut', true), 3000);
+setInterval(() => { if (ac && ac.state === 'suspended') ac.resume(); if (S.musique !== false && !mOn) musique(true); }, 3000);
+// relances : quand personne n'attend, ou de temps en temps pendant un portrait
+setInterval(() => { if (vParle || performance.now() - vFin < 15000) return; if (!cours && !S.file.length) parle('vide', false, 30); else if (cours && cours.phase === 'pinceau') parle('relance', false, 75); }, 5000);
 requestAnimationFrame(boucle);
 window.__atelier = { S, commande, traite, etat: () => cours && { phase: cours.phase, nom: cours.p.nom, i: cours.i } };
 </script>
