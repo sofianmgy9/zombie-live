@@ -118,7 +118,7 @@ canvas{display:block}
     <div class="r chat ombre" id="rChat">💬 « go » <small>= défendre</small></div>
     <div class="r like ombre" id="rLike">❤️ like <small>= balles</small></div>
     <div class="r abo ombre" id="rAbo">💬 « soin » <small>= réparer</small></div>
-    <div class="r cad ombre" id="rCad">🎁 cadeau <small>= armes</small></div>
+    <div class="r cad ombre" id="rCad">➕ abonne-toi <small>= ⭐ défenseur</small></div>
   </div>
   <div id="rempart"><div id="rTitre" class="ombre">🏰 LES DÉFENSEURS · <span>➕ abonne-toi = ⭐ défenseur permanent</span></div><div id="defs"></div><div id="attente" class="ombre"></div></div>
   </div>
@@ -421,7 +421,7 @@ const sonCoeur = () => { if (!pret()) return; const t = AC.currentTime; osc(t, '
 
 // ---------- voix d'Abdel (31 répliques, voix « Hugo ») ----------
 const VOIX = { abo:[1,2,3], cad:[4,5], mitrail:[6], frappe:[7], munitions:[8,9], danger:[10,11], cassee:[12], mordu:[13,14], attrape:[15], niveau:[16],
-  aube:[17,18], boss:[19,20], bossok:[21], bossko:[22], mine:[23], planche:[24], relance:[25,26,27,28,29,30], debut:[31],
+  aube:[17,18], boss:[19,20], bossok:[21], bossko:[22], mine:[23], planche:[24], relance:[25,26,27,29,30], debut:[31],
   coureur:[32], gros:[33], cracheur:[34], record:[35], kills50:[36], kills100:[37], bossproche:[38], bilan:[39], couronne:[40], horde:[41], megacadeau:[42], debout:[43] };
 const NVOIX = 43, vBuf = {}, vFile = []; let vParle = false, vDernier = {}, vDerniereFois = 0, vChargee = false, vErr = '';
 function chargeVoix(){ if (vChargee || !AC) return; vChargee = true;
@@ -666,7 +666,7 @@ let XV = 0;   // demi-largeur visible au niveau de la barricade (calculée au pr
 const largeurVue = () => XV || (XV = Math.min(W - .6, Math.abs(pointSol(75, 1230)?.x || 6)));
 
 // ---------- règles : actions des spectateurs ----------
-function onAbonne(nom, ava, id){
+function onAbonne(nom, ava, id){ pulseRegle('rCad');
   pulseRegle('rAbo'); G.abos++;
   let s = G.survivants.find(x => x.id === id);
   if (!s){ s = { nom, id, ava, kills:0, etat:'reserve' }; G.survivants.push(s); } s.abonne = true; if (ava) s.ava = ava;
@@ -695,7 +695,7 @@ function onPartage(nom, id){ const now = performance.now(); if (now - (dernierPa
   if (mines.length < 16){ mines.push({ x:rnd(-W+1, W-1), z:BZ - rnd(1.8, 5), nom }); majMines(); }
   popup('info', nom, '🔁 partage → 💣 mine posée devant la barricade', 2000); dire('mine', false, 8000); majHud(); }
 function onCadeau(nom, cadeau, dia, ava){
-  pulseRegle('rCad'); points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
+  points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
   if (dia >= 100){ grandEcran(nom, ava, `🎁 ${cadeau}`, '✈️ FRAPPE AÉRIENNE !'); setTimeout(() => frappeAerienne(nom), 1400); dire(dia >= 500 ? 'megacadeau' : 'frappe', true, 3000); if (dia >= 500) setTimeout(() => dire('frappe'), 200); flashBlanc(.6); }
   else if (dia >= 10){ const d = Math.min(30, 10 + dia/5); tourelle = { nom, fin: performance.now() + d*1000, cd:0 };
     tourEtiq.material.map?.dispose(); tourEtiq.material.map = texTexte('🔫 '+[...nom].slice(0,14).join(''), 'rgba(255,184,0,.95)', '#2a1600'); tourEtiq.material.needsUpdate = true;

@@ -121,7 +121,7 @@ body.propre #etat{display:none}
   <div id="passants"></div>
 
   <div id="file"><div class="tete"><b>🎨 FILE DES PORTRAITS</b><span><span id="nFile">0 en attente</span> · 🖼️ <span id="nJour">0</span> faits</span></div><div id="places"></div><div id="regle">💬 un commentaire = ta place dans la file</div></div>
-  <div id="regles"><div class="c1">💬 commente<br>= ton portrait</div><div class="c2">❤️ like<br>= pinceau turbo</div><div class="c3">🎁 cadeau<br>= passe devant</div></div>
+  <div id="regles"><div class="c1">💬 commente<br>= ton portrait</div><div class="c2">❤️ like<br>= pinceau turbo</div><div class="c3">➕ abonne-toi<br>= passe devant</div></div>
 
   <div id="toile"><canvas id="cv" width="620" height="620"></canvas></div>
   <div id="cartel"><div class="nom" id="nom">L'Atelier d'Abdel</div><div id="jauge"><i></i><span id="jTxt">❤️ likes = pinceau plus rapide</span></div></div>
@@ -199,7 +199,7 @@ const TXT = ['', 'Bienvenue dans mon atelier. Écris un commentaire, et je dessi
   'Personne dans la file… Écris un commentaire, et c\'est ton tour.', 'Mon pinceau s\'ennuie. Qui veut être dessiné ?', 'Like l\'écran pour que je peigne plus vite.',
   'Un cadeau, et ton portrait passe en premier.', 'Merci pour l\'abonnement ! Bienvenue dans l\'atelier.', 'Merci frérot. Content de t\'avoir avec nous.',
   'Partage le live à tes potes, ils auront leur portrait aussi.'];
-const VOIX = { debut:[1,2], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13,14], cadeau:[15], or:[16], neon:[17], vide:[18,19,2], relance:[20,21,24,2], abonne:[22,23] };
+const VOIX = { debut:[1,2], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13,14], merci:[23], vide:[18,19,2], relance:[20,24,2], abonne:[22] };
 const vBuf = {}, vDerniere = {}, vFile = []; let vParle = false, vFin = 0, vPrec = 0;
 function chargeVoix(){ if (!ac || chargeVoix.ok) return; chargeVoix.ok = true;
   for (let i = 1; i < TXT.length; i++) fetch(`voix/a${String(i).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { vBuf[i] = buf; }).catch(() => {}); }
@@ -330,7 +330,7 @@ async function demarre(p){
   cours = { p, phase: 'charge', t: 0 };
   $('nom').textContent = '🎨 ' + p.nom; $('toile').className = p.style === 'normal' ? '' : p.style;
   dit(p.style === 'normal' ? `bouge pas ${p.nom}, je te dessine 🎨` : `un portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'} pour ${p.nom} !`, 4000);
-  if (p.style !== 'normal') parle(p.style, true); else if (S.file.length >= 6) parle('file', false, 120) || parle('commence', false, 0); else parle('commence');
+  if (S.file.length >= 6) parle('file', false, 120) || parle('commence', false, 0); else parle('commence');
   const im = (await chargeImage(p.ava)) || avatarLettre(p.nom);
   if (!cours || cours.p !== p) return;
   const st = STYLES[p.style] || STYLES.normal;
@@ -406,15 +406,15 @@ function rejoint(nom, id, ava){ if (dansFile(id)) return false; if (Date.now() -
   if (S.file.length > 1 || cours) popup(`${esc(nom)}<small>📋 place n°${S.file.length} dans la file</small>`, ava, '', 2200); return true; }
 function onChat(nom, id, txt, ava){ rejoint(nom, id, ava); }
 function onLikes(nom, n){ const avant = turbo; turbo = Math.min(2, turbo + n * .03); if (avant < .8 && turbo >= .8 && cours) parle('likes', false, 90); }
-function onCadeau(nom, id, ava, cadeau, diamants){
-  const style = diamants >= 100 ? 'neon' : diamants >= 30 ? 'or' : 'normal';
-  if (cours && cours.p.id === id){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci ❤️ turbo sur ton portrait !</small>`, ava, 'rose', 3000); turbo = 2; return; }
+// cadeaux : on remercie seulement (aucun avantage annoncé ni donné, pour ne pas « demander des cadeaux »)
+function onCadeau(nom, id, ava, cadeau){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci beaucoup ❤️</small>`, ava, 'rose', 3000); parle('merci', false, 20); }
+// abonnement = passe devant dans la file
+function onAbonne(nom, ava, id){
+  if (cours && cours.p.id === id){ popup(`➕ ${esc(nom)} s'est abonné<small>merci ❤️ ton portrait est en cours !</small>`, ava, 'vert', 2800); parle('abonne', false, 20); return; }
   let p = S.file.find(x => x.id === id);
   if (p) S.file.splice(S.file.indexOf(p), 1); else p = { nom, id, ava, style: 'normal' };
-  if (style === 'neon' || (style === 'or' && p.style === 'normal')) p.style = style;
-  faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing(); parle(p.style === 'normal' ? 'cadeau' : p.style, true);
-  popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>⚡ passe devant${p.style !== 'normal' ? ` · portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'}` : ''} !</small>`, ava, 'rose', 3500); }
-function onAbonne(nom, ava){ popup(`❤️ merci ${esc(nom)} !<small>bienvenue dans l'atelier</small>`, ava, 'vert', 2600); parle('abonne', false, 20); }
+  faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing();
+  popup(`➕ ${esc(nom)} s'est abonné<small>⚡ passe devant dans la file !</small>`, ava, 'vert', 3200); parle('abonne', true); }
 
 // ---------- TikFinity ----------
 const nomDe = d => d?.nickname || d?.uniqueId || d?.user?.nickname || d?.user?.uniqueId || 'quelqu\'un';
@@ -426,7 +426,7 @@ function traite(ev, d){ ev = String(ev || '').toLowerCase();
   if (ev === 'chat' && ADMINS.length){ const qui = [d?.uniqueId, d?.nickname].map(x => String(x || '').toLowerCase()), c = String(d?.comment || '').trim().toLowerCase();
     if (c.startsWith('!') && qui.some(q => ADMINS.includes(q))) return commande(c.slice(1).split(/\s+/)[0]); }
   const social = ev === 'social' ? String(d?.displayType || d?.label || '') : '';
-  if (ev === 'follow' || /follow/i.test(social)){ const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d)); }
+  if (ev === 'follow' || /follow/i.test(social)){ const id = idDe(d); if (suivis.has(id)) return; suivis.add(id); onAbonne(nomDe(d), avaDe(d), id); }
   else if (ev === 'gift') cadeauRecu(d);
   else if (ev === 'like') onLikes(nomDe(d), +d?.likeCount || 1);
   else if (ev === 'chat') onChat(nomDe(d), idDe(d), String(d?.comment || ''), avaDe(d)); }
@@ -494,6 +494,7 @@ addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase();
   if (k === 'g'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Rose', diamondCount: 1 }); }
   if (k === 'k'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Donut', diamondCount: 30 }); }
   if (k === 'm'){ const p = S.file[S.file.length - 1]; if (p) traite('gift', { nickname: p.nom, uniqueId: p.id, giftName: 'Lion', diamondCount: 500 }); }
+  if (k === 'a'){ const p = S.file[S.file.length - 1]; if (p) traite('follow', { nickname: p.nom, uniqueId: p.id }); }
   if (k === 'n') commande('suivant'); if (k === 'f') commande('fini'); });
 addEventListener('pointerdown', audio);
 if (DEMO){ for (let i = 0; i < 6; i++) setTimeout(faux, 500 + i * 500); setInterval(faux, 7000); setInterval(() => traite('like', { nickname: 'test', likeCount: Math.floor(rnd(3, 15)) }), 1500); }
