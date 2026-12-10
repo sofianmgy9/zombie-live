@@ -163,7 +163,7 @@ body.propre #etat{display:none}
   <div id="bulle">🎨 l'atelier est ouvert !</div>
   <div id="grand"><div id="grandTxt"></div></div>
   <div id="pop"></div>
-  <div id="etat">TikFinity : connexion…</div>
+  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v3</div>
 </div>
 
 <script>
@@ -195,14 +195,14 @@ const TXT = ['', 'Bienvenue dans mon atelier. Écris un commentaire, et je dessi
   'Bouge pas. Je te dessine.', 'Allez, à toi. Fais-moi ton plus beau sourire.', 'Suivant ! Ne bouge plus, ça commence.', 'Le croquis est prêt. Maintenant, la couleur.',
   'Un peu de couleur, et c\'est parfait.', 'Et voilà ! Magnifique.', 'Chef-d\'œuvre. Je suis trop fort.', 'Terminé ! Il est trop beau, ce portrait.',
   'Voilà ton portrait. Il va direct dans la galerie.', 'Il y a du monde dans la file. Je me dépêche.', 'Les likes, ça me donne des ailes. Le pinceau va plus vite.',
-  'Continuez les likes, je peins à toute vitesse !', 'Merci pour le cadeau ! Tu passes devant.', 'Un portrait doré ! Merci, t\'es un boss.', 'Un portrait néon ! Ça va briller.',
+  'Continuez les likes, je peins à toute vitesse !', '', '', '',
   'Personne dans la file… Écris un commentaire, et c\'est ton tour.', 'Mon pinceau s\'ennuie. Qui veut être dessiné ?', 'Like l\'écran pour que je peigne plus vite.',
-  'Un cadeau, et ton portrait passe en premier.', 'Merci pour l\'abonnement ! Bienvenue dans l\'atelier.', 'Merci frérot. Content de t\'avoir avec nous.',
+  '', 'Merci pour l\'abonnement ! Bienvenue dans l\'atelier.', 'Merci frérot. Content de t\'avoir avec nous.',
   'Partage le live à tes potes, ils auront leur portrait aussi.'];
 const VOIX = { debut:[1], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13], merci:[23], abonne:[22] };
 const vBuf = {}, vDerniere = {}, vFile = []; let vParle = false, vFin = 0, vPrec = 0;
 function chargeVoix(){ if (!ac || chargeVoix.ok) return; chargeVoix.ok = true;
-  for (let i = 1; i < TXT.length; i++) fetch(`voix/a${String(i).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { vBuf[i] = buf; }).catch(() => {}); }
+  for (let i = 1; i < TXT.length; i++) if (TXT[i]) fetch(`voix/a${String(i).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { vBuf[i] = buf; }).catch(() => {}); }
 function parle(cat, prio = false, attente = 0){ if (S.voix === false) return false; const ids = VOIX[cat]; if (!ids) return false; const now = performance.now();
   if (now - (vDerniere[cat] || -1e9) < attente * 1000) return false;
   if (vParle && !prio) { if (vFile.length < 2) vFile.push(cat); return true; }
@@ -407,7 +407,7 @@ function rejoint(nom, id, ava){ if (dansFile(id)) return false; if (Date.now() -
 function onChat(nom, id, txt, ava){ rejoint(nom, id, ava); }
 function onLikes(nom, n){ const avant = turbo; turbo = Math.min(2, turbo + n * .03); if (avant < .8 && turbo >= .8 && cours) parle('likes', false, 90); }
 // cadeaux : on remercie seulement (aucun avantage annoncé ni donné, pour ne pas « demander des cadeaux »)
-function onCadeau(nom, id, ava, cadeau){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci beaucoup ❤️</small>`, ava, 'rose', 3000); parle('merci', false, 20); }
+function onCadeau(){ }   // les cadeaux ne déclenchent plus rien à l'écran (TikTok : « déclencheurs répétitifs »)
 // abonnement = passe devant dans la file
 function onAbonne(nom, ava, id){
   if (cours && cours.p.id === id){ popup(`❤️ merci ${esc(nom)} !`, ava, 'vert', 2600); parle('abonne', false, 20); return; }
