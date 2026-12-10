@@ -163,7 +163,7 @@ body.propre #etat{display:none}
   <div id="bulle">🎨 l'atelier est ouvert !</div>
   <div id="grand"><div id="grandTxt"></div></div>
   <div id="pop"></div>
-  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v3</div>
+  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v4</div>
 </div>
 
 <script>
@@ -253,7 +253,7 @@ function popup(html, ava = '', cls = '', ms = 2600){ const p = document.createEl
   setTimeout(() => { p.style.opacity = 0; p.style.transform = 'scale(.8)'; setTimeout(() => p.remove(), 450); }, ms); }
 let bulleT = 0;
 function dit(txt, ms = 3500){ const b = $('bulle'); b.textContent = txt; b.style.opacity = 1; clearTimeout(bulleT); if (ms) bulleT = setTimeout(() => bulleRepos(), ms); }
-function bulleRepos(){ $('bulle').textContent = cours ? `je te dessine, ${cours.p.nom} 🎨` : '🎨 l\'atelier est ouvert !'; }
+function bulleRepos(){ $('bulle').textContent = cours ? (cours.p.libre ? cours.p.bulle : `je te dessine, ${cours.p.nom} 🎨`) : '🎨 l\'atelier est ouvert !'; }
 function grand(txt, ms = 2600){ $('grandTxt').textContent = txt; $('grand').classList.add('on'); clearTimeout(grand.t); grand.t = setTimeout(() => $('grand').classList.remove('on'), ms); }
 const initiale = nom => (String(nom).trim()[0] || '?').toUpperCase();
 function majFile(){
@@ -326,11 +326,31 @@ function traceMorceau(g, t, u0, u1){ g.save(); g.globalAlpha = t.al; g.lineCap =
 // déroulé d'un portrait
 const DUREE = { crayon: 11, pinceau: 12, fin: 1.2, expo: 4 };
 let cours = null, turbo = 0;
+
+// ---------- croquis libres : quand personne n'attend, Abdel dessine quand même (l'écran reste vivant) ----------
+const hsl = (h, s = 65, l = 55) => `hsl(${Math.round(h)},${s}%,${l}%)`;
+const SUJETS = [
+  ['un zombie', h => `<rect width="400" height="400" fill="${hsl(h, 45, 75)}"/><circle cx="330" cy="70" r="40" fill="#fff3b0"/><rect x="120" y="290" width="160" height="140" rx="20" fill="#4a5a6a"/><rect x="130" y="90" width="140" height="150" rx="26" fill="#7bab5a"/><rect x="150" y="140" width="34" height="34" fill="#fff"/><rect x="216" y="140" width="34" height="34" fill="#fff"/><rect x="162" y="150" width="14" height="18" fill="#c00"/><rect x="228" y="150" width="14" height="18" fill="#c00"/><path d="M160 205 L180 195 L200 210 L220 195 L240 205" stroke="#2a3a20" stroke-width="8" fill="none"/><rect x="190" y="240" width="20" height="50" fill="#6a9a4a"/><rect x="40" y="300" width="90" height="34" rx="14" fill="#7bab5a" transform="rotate(-20 85 317)"/>`],
+  ['le rempart', h => `<rect width="400" height="400" fill="${hsl(h, 70, 78)}"/><circle cx="300" cy="110" r="55" fill="#ffd27a"/><rect y="250" width="400" height="150" fill="#d8c39c"/><g fill="#d8c39c" stroke="#8a7050" stroke-width="6"><rect x="0" y="210" width="60" height="50"/><rect x="100" y="210" width="60" height="50"/><rect x="200" y="210" width="60" height="50"/><rect x="300" y="210" width="60" height="50"/></g><rect x="60" y="120" width="70" height="140" fill="#c8b38c" stroke="#8a7050" stroke-width="6"/><polygon points="50,125 95,60 140,125" fill="#d31f2a"/><rect x="180" y="300" width="50" height="100" rx="25" fill="#6b3f1d"/>`],
+  ['un chat', h => `<rect width="400" height="400" fill="${hsl(h, 60, 80)}"/><ellipse cx="200" cy="300" rx="110" ry="90" fill="${hsl(h + 180, 30, 45)}"/><circle cx="200" cy="170" r="90" fill="${hsl(h + 180, 30, 50)}"/><polygon points="125,120 140,40 185,95" fill="${hsl(h + 180, 30, 50)}"/><polygon points="275,120 260,40 215,95" fill="${hsl(h + 180, 30, 50)}"/><ellipse cx="165" cy="165" rx="16" ry="22" fill="#fff"/><ellipse cx="235" cy="165" rx="16" ry="22" fill="#fff"/><circle cx="168" cy="170" r="9" fill="#111"/><circle cx="238" cy="170" r="9" fill="#111"/><polygon points="190,205 210,205 200,218" fill="#e07a8a"/><path d="M120 210 L60 200 M120 222 L62 232 M280 210 L340 200 M280 222 L338 232" stroke="#333" stroke-width="4"/>`],
+  ['une fusée', h => `<rect width="400" height="400" fill="#1b1b40"/><g fill="#fff"><circle cx="60" cy="60" r="4"/><circle cx="330" cy="90" r="3"/><circle cx="90" cy="300" r="3"/><circle cx="350" cy="320" r="4"/><circle cx="220" cy="40" r="3"/></g><path d="M200 50 Q260 120 250 260 L150 260 Q140 120 200 50Z" fill="#eee"/><circle cx="200" cy="150" r="30" fill="${hsl(h, 70, 55)}" stroke="#555" stroke-width="8"/><polygon points="150,210 110,290 155,260" fill="${hsl(h + 40, 80, 50)}"/><polygon points="250,210 290,290 245,260" fill="${hsl(h + 40, 80, 50)}"/><polygon points="165,262 235,262 200,360" fill="#ffa020"/>`],
+  ['Abdel lui-même', h => `<rect width="400" height="400" fill="${hsl(h, 60, 75)}"/><rect x="110" y="300" width="180" height="120" rx="30" fill="#f5c518"/><rect x="130" y="110" width="140" height="170" rx="30" fill="#a8714a"/><rect x="120" y="80" width="160" height="60" rx="22" fill="#d31f2a"/><rect x="240" y="120" width="90" height="20" rx="10" fill="#b3141f"/><rect x="160" y="170" width="30" height="30" rx="8" fill="#fff"/><rect x="215" y="170" width="30" height="30" rx="8" fill="#fff"/><rect x="172" y="178" width="13" height="18" fill="#111"/><rect x="227" y="178" width="13" height="18" fill="#111"/><path d="M170 240 Q200 262 230 240" stroke="#3d140b" stroke-width="9" fill="none" stroke-linecap="round"/>`],
+  ['un coucher de soleil', h => `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(h, 60, 40)}"/><stop offset="1" stop-color="#ffb060"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="250" r="80" fill="#ffe08a"/><rect y="260" width="400" height="140" fill="#2a4a7a"/><path d="M0 300 Q100 280 200 300 T400 300" stroke="#8ab0e0" stroke-width="6" fill="none"/><path d="M40 340 Q140 320 240 340 T440 340" stroke="#8ab0e0" stroke-width="5" fill="none"/><path d="M80 120 l20 10 l20 -10 M260 90 l16 8 l16 -8" stroke="#222" stroke-width="5" fill="none"/>`],
+  ['un cœur', h => `<rect width="400" height="400" fill="${hsl(h, 60, 85)}"/><path d="M200 340 C60 250 40 160 100 110 C150 70 190 100 200 140 C210 100 250 70 300 110 C360 160 340 250 200 340Z" fill="${hsl(350 + (h % 20), 80, 55)}"/><path d="M130 140 Q140 115 165 115" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".7"/>`],
+];
+let dernierSujet = -1;
+function croquisLibre(){
+  if (S.galerie.length && Math.random() < .3){ const g = S.galerie[Math.floor(Math.random() * S.galerie.length)];
+    return { nom: g.nom, id: '__libre', ava: g.ava, style: 'normal', libre: `🖼️ souvenir : ${g.nom}`, bulle: `je refais le portrait de ${g.nom} 🎨` }; }
+  let i; do { i = Math.floor(Math.random() * SUJETS.length); } while (i === dernierSujet); dernierSujet = i;
+  const [titre, f] = SUJETS[i], svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">${f(Math.random() * 360)}</svg>`;
+  return { nom: titre, id: '__libre', ava: 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))), style: 'normal', libre: `✏️ croquis : ${titre}`, bulle: `en attendant, je dessine ${titre} ✏️` }; }
+let attenteLibre = 0;
 async function demarre(p){
   cours = { p, phase: 'charge', t: 0 };
-  $('nom').textContent = '🎨 ' + p.nom; $('toile').className = p.style === 'normal' ? '' : p.style;
-  dit(p.style === 'normal' ? `bouge pas ${p.nom}, je te dessine 🎨` : `un portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'} pour ${p.nom} !`, 4000);
-  if (S.file.length >= 6) parle('file', false, 120) || parle('commence', false, 0); else parle('commence');
+  $('nom').textContent = p.libre || '🎨 ' + p.nom; $('toile').className = p.style === 'normal' ? '' : p.style;
+  if (p.libre){ dit(p.bulle, 0); } else { dit(p.style === 'normal' ? `bouge pas ${p.nom}, je te dessine 🎨` : `un portrait ${p.style === 'or' ? 'doré ✨' : 'néon 🌈'} pour ${p.nom} !`, 4000);
+  if (S.file.length >= 6) parle('file', false, 120) || parle('commence', false, 0); else parle('commence'); }
   const im = (await chargeImage(p.ava)) || avatarLettre(p.nom);
   if (!cours || cours.p !== p) return;
   const st = STYLES[p.style] || STYLES.normal;
@@ -339,6 +359,7 @@ async function demarre(p){
   Object.assign(cours, { phase: 'crayon', t: 0, traits: traitsCrayon(), i: 0, u: 0, fond: 0 }); }
 function suivant(){ if (S.file.length){ const p = S.file.shift(); sauve(); majFile(); demarre(p); } else { cours = null; $('nom').textContent = "L'Atelier d'Abdel"; $('toile').className = ''; bulleRepos(); } }
 function termine(){ if (!cours || !cours.traits) return; const p = cours.p;
+  if (p.libre){ for (const m of [maskS, maskC]){ const g = m.getContext('2d'); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, W); } cours.phase = 'expo'; cours.t = 0; dit(['et voilà ✨', 'pas mal, non ? 😎', 'au suivant !'][Math.floor(Math.random() * 3)], 2500); return; }
   // on dévoile tout d'un coup
   for (const m of [maskS, maskC]){ const g = m.getContext('2d'); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, W); }
   cours.phase = 'expo'; cours.t = 0; $('toile').classList.add('expo'); sonFini();
@@ -375,10 +396,12 @@ let tPrec = performance.now();
 function boucle(now){
   const dt = Math.min(.1, (now - tPrec) / 1000); tPrec = now;
   turbo = Math.max(0, turbo - dt * .22);
-  const vit = (S.vitesse || 1) * (1 + turbo) * (S.file.length > 8 ? 1.5 : S.file.length > 4 ? 1.2 : 1);
+  const vit = (S.vitesse || 1) * (1 + turbo) * (S.file.length > 8 ? 1.5 : S.file.length > 4 ? 1.2 : 1) * (cours && cours.p.libre ? 1.5 : 1);
   $('jauge').firstElementChild.style.width = Math.min(100, turbo / 2 * 100) + '%';
   $('jTxt').textContent = turbo > .05 ? `❤️ PINCEAU TURBO ×${(1 + turbo).toFixed(1)}` : '❤️ likes = pinceau plus rapide';
   if (!cours && S.file.length) suivant();
+  if (cours && cours.p.libre && S.file.length && cours.phase !== 'expo'){ $('toile').classList.remove('expo'); cours = null; suivant(); }   // un vrai spectateur passe avant
+  if (!cours && !S.file.length){ attenteLibre += dt; if (attenteLibre > 2){ attenteLibre = 0; demarre(croquisLibre()); } } else attenteLibre = 0;
   if (cours && cours.traits){
     cours.t += dt * vit;
     if (cours.phase === 'crayon' || cours.phase === 'pinceau'){
@@ -388,7 +411,7 @@ function boucle(now){
         cours.u += du; reste -= du * parTrait; traceMorceau(m, t, u0, cours.u); const [x, y] = surQ(t, cours.u); cible = [TOILE[0] + Math.max(10, Math.min(W - 10, x)), TOILE[1] + Math.max(10, Math.min(W - 10, y))];
         if (cours.u >= 1){ cours.i++; cours.u = 0; } }
       if (cours.i >= tr.length){
-        if (cours.phase === 'crayon'){ maskS.getContext('2d').fillRect(0, 0, W, W); Object.assign(cours, { phase: 'pinceau', traits: traitsPinceau(), i: 0, u: 0, t: 0 }); dit('et maintenant… la couleur ! 🎨', 2500); if (Math.random() < .6) parle('couleur'); }
+        if (cours.phase === 'crayon'){ maskS.getContext('2d').fillRect(0, 0, W, W); Object.assign(cours, { phase: 'pinceau', traits: traitsPinceau(), i: 0, u: 0, t: 0 }); dit('et maintenant… la couleur ! 🎨', 2500); if (!cours.p.libre && Math.random() < .6) parle('couleur'); }
         else { cours.phase = 'fin'; cours.t = 0; } } }
     else if (cours.phase === 'fin'){ const g = maskC.getContext('2d'); g.globalAlpha = Math.min(1, dt * 3); g.fillRect(0, 0, W, W); g.globalAlpha = 1; cible = [TOILE[0] + W / 2 + Math.sin(now / 120) * 200, TOILE[1] + W - 40];
       if (cours.t > DUREE.fin) termine(); }
