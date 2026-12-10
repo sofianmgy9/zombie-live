@@ -120,8 +120,8 @@ body.propre #etat{display:none}
   <!-- zombies qui passent au loin (décor) -->
   <div id="passants"></div>
 
-  <div id="file"><div class="tete"><b>🎨 FILE DES PORTRAITS</b><span><span id="nFile">0 en attente</span> · 🖼️ <span id="nJour">0</span> faits</span></div><div id="places"></div><div id="regle">💬 un commentaire = ta place dans la file</div></div>
-  <div id="regles"><div class="c1">💬 commente<br>= ton portrait</div><div class="c2">❤️ like<br>= pinceau turbo</div><div class="c3">➕ abonne-toi<br>= passe devant</div></div>
+  <div id="file"><div class="tete"><b>🎨 FILE DES PORTRAITS</b><span><span id="nFile">0 en attente</span> · 🖼️ <span id="nJour">0</span> faits</span></div><div id="places"></div><div id="regle">💬 chaque commentaire = une place dans la file</div></div>
+  <div id="regles"><div class="c1">💬 commentaire<br>= portrait</div><div class="c2">❤️ likes<br>= pinceau turbo</div><div class="c3">🖼️ ~25 s<br>par portrait</div></div>
 
   <div id="toile"><canvas id="cv" width="620" height="620"></canvas></div>
   <div id="cartel"><div class="nom" id="nom">L'Atelier d'Abdel</div><div id="jauge"><i></i><span id="jTxt">❤️ likes = pinceau plus rapide</span></div></div>
@@ -160,7 +160,7 @@ body.propre #etat{display:none}
     <circle id="pointe" cx="0" cy="0" r="13" fill="#e0244a" stroke="#3d220e" stroke-width="3"/>
     <g id="brasD"><rect x="-26" y="-12" width="160" height="52" rx="18" fill="#f5c518"/><rect x="122" y="-8" width="40" height="44" rx="10" fill="#a8714a"/></g>
   </svg>
-  <div id="bulle">💬 écris un commentaire et je dessine ta photo de profil !</div>
+  <div id="bulle">🎨 l'atelier est ouvert !</div>
   <div id="grand"><div id="grandTxt"></div></div>
   <div id="pop"></div>
   <div id="etat">TikFinity : connexion…</div>
@@ -199,7 +199,7 @@ const TXT = ['', 'Bienvenue dans mon atelier. Écris un commentaire, et je dessi
   'Personne dans la file… Écris un commentaire, et c\'est ton tour.', 'Mon pinceau s\'ennuie. Qui veut être dessiné ?', 'Like l\'écran pour que je peigne plus vite.',
   'Un cadeau, et ton portrait passe en premier.', 'Merci pour l\'abonnement ! Bienvenue dans l\'atelier.', 'Merci frérot. Content de t\'avoir avec nous.',
   'Partage le live à tes potes, ils auront leur portrait aussi.'];
-const VOIX = { debut:[1,2], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13,14], merci:[23], vide:[18,19,2], relance:[20,24,2], abonne:[22] };
+const VOIX = { debut:[1], commence:[3,4,5], couleur:[6,7], fini:[8,9,10,11], file:[12], likes:[13], merci:[23], abonne:[22] };
 const vBuf = {}, vDerniere = {}, vFile = []; let vParle = false, vFin = 0, vPrec = 0;
 function chargeVoix(){ if (!ac || chargeVoix.ok) return; chargeVoix.ok = true;
   for (let i = 1; i < TXT.length; i++) fetch(`voix/a${String(i).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { vBuf[i] = buf; }).catch(() => {}); }
@@ -253,7 +253,7 @@ function popup(html, ava = '', cls = '', ms = 2600){ const p = document.createEl
   setTimeout(() => { p.style.opacity = 0; p.style.transform = 'scale(.8)'; setTimeout(() => p.remove(), 450); }, ms); }
 let bulleT = 0;
 function dit(txt, ms = 3500){ const b = $('bulle'); b.textContent = txt; b.style.opacity = 1; clearTimeout(bulleT); if (ms) bulleT = setTimeout(() => bulleRepos(), ms); }
-function bulleRepos(){ $('bulle').textContent = cours ? `je te dessine, ${cours.p.nom} 🎨` : '💬 écris un commentaire et je dessine ta photo de profil !'; }
+function bulleRepos(){ $('bulle').textContent = cours ? `je te dessine, ${cours.p.nom} 🎨` : '🎨 l\'atelier est ouvert !'; }
 function grand(txt, ms = 2600){ $('grandTxt').textContent = txt; $('grand').classList.add('on'); clearTimeout(grand.t); grand.t = setTimeout(() => $('grand').classList.remove('on'), ms); }
 const initiale = nom => (String(nom).trim()[0] || '?').toUpperCase();
 function majFile(){
@@ -348,7 +348,7 @@ function termine(){ if (!cours || !cours.traits) return; const p = cours.p;
 function compose(){
   ctx.drawImage(papier, 0, 0);
   if (!cours || !cours.traits){ ctx.save(); ctx.fillStyle = 'rgba(90,60,30,.75)'; ctx.font = '900 46px Montserrat, sans-serif'; ctx.textAlign = 'center';
-    const l = cours ? ['✏️ je prépare', 'mon crayon…'] : ['💬 écris', 'un commentaire', 'et Abdel dessine', 'ta photo de profil !'];
+    const l = cours ? ['✏️ je prépare', 'mon crayon…'] : ['🎨', 'en attente', 'du prochain', 'modèle…'];
     l.forEach((s, i) => ctx.fillText(s, W / 2, W / 2 - (l.length - 1) * 32 + i * 64 + 16)); ctx.restore(); return; }
   for (const [src, m, a] of [[srcS, maskS, 1], [srcC, maskC, 1]]){ const g = tmp.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, W);
     g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.drawImage(tmp, 0, 0); ctx.globalAlpha = 1; }
@@ -410,11 +410,11 @@ function onLikes(nom, n){ const avant = turbo; turbo = Math.min(2, turbo + n * .
 function onCadeau(nom, id, ava, cadeau){ popup(`🎁 ${esc(nom)} : ${esc(cadeau)}<small>merci beaucoup ❤️</small>`, ava, 'rose', 3000); parle('merci', false, 20); }
 // abonnement = passe devant dans la file
 function onAbonne(nom, ava, id){
-  if (cours && cours.p.id === id){ popup(`➕ ${esc(nom)} s'est abonné<small>merci ❤️ ton portrait est en cours !</small>`, ava, 'vert', 2800); parle('abonne', false, 20); return; }
+  if (cours && cours.p.id === id){ popup(`❤️ merci ${esc(nom)} !`, ava, 'vert', 2600); parle('abonne', false, 20); return; }
   let p = S.file.find(x => x.id === id);
   if (p) S.file.splice(S.file.indexOf(p), 1); else p = { nom, id, ava, style: 'normal' };
   faits.delete(id); S.file.unshift(p); sauve(); majFile(); sonDing();
-  popup(`➕ ${esc(nom)} s'est abonné<small>⚡ passe devant dans la file !</small>`, ava, 'vert', 3200); parle('abonne', true); }
+  popup(`❤️ merci ${esc(nom)} !`, ava, 'vert', 2600); parle('abonne', false, 20); }
 
 // ---------- TikFinity ----------
 const nomDe = d => d?.nickname || d?.uniqueId || d?.user?.nickname || d?.user?.uniqueId || 'quelqu\'un';
@@ -461,7 +461,7 @@ function commande(c){ c = String(c || '').toLowerCase(); const [cmd, idc] = c.sp
   else if (cmd === 'musique'){ S.musique = S.musique === false; sauve(); musique(S.musique); popup(S.musique ? '🎵 musique activée' : '🔇 musique coupée', '', '', 1500); }
   else if (cmd === 'voix'){ S.voix = S.voix === false; sauve(); popup(S.voix ? '🗣️ Abdel parle' : '🤐 Abdel se tait', '', '', 1500); if (S.voix) parle('debut', true); }
   else if (cmd === 'volplus' || cmd === 'volmoins'){ S.volMusique = Math.max(.1, Math.min(1, (S.volMusique ?? .5) + (cmd === 'volplus' ? .15 : -.15))); sauve(); musique(S.musique !== false); popup(`🎵 volume musique ${Math.round(S.volMusique * 100)} %`, '', '', 1500); }
-  else if (cmd === 'parle'){ parle('relance', true); }
+  else if (cmd === 'parle'){ parle('debut', true); }
   else if (cmd === 'zero'){ S.nJour = 0; S.galerie = []; faits.clear(); sauve(); majFile(); majGalerie(); popup('♻️ compteur et galerie remis à zéro', '', '', 2000); } }
 const CLE_P = (P.get('cle') || '').replace(/[^a-zA-Z0-9_-]/g, ''), SUJET = 'atelier/' + CLE_P, NTFY = 'https://ntfy.sh/atelier-' + CLE_P;
 let mq = null, wsOk = false, dernierPoll = Math.floor(Date.now() / 1000);
@@ -512,7 +512,7 @@ audio(); if (S.musique !== false) musique(true);
 setTimeout(() => parle('debut', true), 3000);
 setInterval(() => { if (ac && ac.state === 'suspended') ac.resume(); if (S.musique !== false && !mOn) musique(true); }, 3000);
 // relances : quand personne n'attend, ou de temps en temps pendant un portrait
-setInterval(() => { if (vParle || performance.now() - vFin < 15000) return; if (!cours && !S.file.length) parle('vide', false, 30); else if (cours && cours.phase === 'pinceau') parle('relance', false, 75); }, 5000);
+// (plus de relances automatiques : TikTok sanctionne les demandes répétées de likes / abonnements / commentaires)
 requestAnimationFrame(boucle);
 window.__atelier = { S, commande, traite, etat: () => cours && { phase: cours.phase, nom: cours.p.nom, i: cours.i } };
 </script>
