@@ -108,7 +108,7 @@ canvas{display:block}
   </div>
   <div id="ligne" class="ombre">
     <div id="cMaison"><div class="lab">🏠 <span id="matMaison">BOIS</span></div><div class="barre" id="bMaison"><i></i></div><div class="mini"><span id="nMaison">0 / 6</span></div></div>
-    <div id="munitions"><div class="lab">🔫 <span id="nMun">0</span></div><div class="barre" id="bMun"><i></i></div><div class="mini">❤️ 1 like = 4 balles</div></div>
+    <div id="munitions"><div class="lab">🔫 <span id="nMun">0</span></div><div class="barre" id="bMun"><i></i></div><div class="mini">🔄 recharge auto</div></div>
     <div id="objectif"><div class="lab">🎯 <b id="nObj">0 / 150</b></div><div class="barre" id="bObj"><i></i></div><div class="mini">objectif du live</div></div>
     <div id="compte"><div id="cBoss">👹 BOSS <b>—</b></div><div id="cSurp">🎲 SURPRISE <b>—</b></div></div>
   </div>
@@ -116,13 +116,13 @@ canvas{display:block}
   <div id="boss"><div class="lab ombre">👹 BOSS <span id="nBoss">0 / 0</span> · ⏱ <span id="tBoss">60</span> s · 🔫 <span id="nMun2">0</span></div><div class="barre" id="bBoss"><i></i></div></div>
   <div id="regles">
     <div class="r chat ombre" id="rChat">💬 « go » <small>= défendre</small></div>
-    <div class="r like ombre" id="rLike">❤️ like <small>= balles</small></div>
+    <div class="r like ombre" id="rLike">👑 meilleur tueur <small>= couronne</small></div>
     <div class="r abo ombre" id="rAbo">💬 « soin » <small>= réparer</small></div>
-    <div class="r cad ombre" id="rCad">⭐ abonnés <small>= place gardée</small></div>
+    <div class="r cad ombre" id="rCad">🌙 nuit après <small>nuit</small></div>
   </div>
-  <div id="rempart"><div id="rTitre" class="ombre">🏰 LES DÉFENSEURS · <span>⭐ abonnés : place gardée</span></div><div id="defs"></div><div id="attente" class="ombre"></div></div>
+  <div id="rempart"><div id="rTitre" class="ombre">🏰 LES DÉFENSEURS · <span>🏆 classement des tueurs</span></div><div id="defs"></div><div id="attente" class="ombre"></div></div>
   </div>
-  <div id="danger"><div class="ombre" id="lDanger">⚠️ COMMENTEZ ! LA BARRICADE LÂCHE</div></div>
+  <div id="danger"><div class="ombre" id="lDanger">⚠️ LA BARRICADE LÂCHE !</div></div>
   <div id="pop"></div>
   <div id="ecran"><img id="eAva" referrerpolicy="no-referrer"><div id="eNom"></div><div id="eTxt"></div><div id="eSous"></div></div>
 </div>
@@ -166,7 +166,7 @@ const MAISONS = [   // h = hauteur des planches, ep = épaisseur : la barricade 
   { nom:'ACIER BLINDÉ',    c:0x2f3a48, pv:220, rep:15, pts:120, h:1.85, ep:2.8, e:0x402000 },
   { nom:'LASER',           c:0x39e6ff, pv:260, rep:17, pts:160, h:2,    ep:1.6, e:0x1aa8ff },
 ];
-const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 800);
+const BOSS_MIN = +(P.get('boss') ?? 10), BOSS_DUREE = 60, BOSS_PV = +(P.get('bosspv') ?? 200);
 const G = {
   nuit:1, phase:'nuit', aubeFin:0, aSpawn:0, spawnT:0,
   pv:MAISONS[0].pv, munitions:150, maisonPts:0, niveau:0,
@@ -555,7 +555,7 @@ function dessineHud(){ majRempart();
   if (boss){ ecrit('nBoss', `${Math.ceil(boss.pv)} / ${boss.pvMax}`); largeur('bBoss', boss.pv/boss.pvMax*100); ecrit('tBoss', String(Math.max(0, Math.ceil((boss.fin - performance.now())/1000)))); }
   const top = []; for (const n in G.pts){ const v = G.pts[n]; if (top.length < 3 || v > top[top.length-1][1]){ top.push([n,v]); top.sort((a,b)=>b[1]-a[1]); if (top.length > 3) top.pop(); } }
   ecrit('top', top.length ? top.map(([n],i)=>`<li>${['🥇','🥈','🥉'][i]} ${esc(n)}</li>`).join('') : '<li>sois le 1er 🎁</li>', 'innerHTML');
-  const dTxt = pc < 30 && G.phase !== 'aube' ? '⚠️ COMMENTEZ ! LA BARRICADE LÂCHE' : (G.munitions <= 0 && nz > 0 ? '🔫 PLUS DE BALLES : LIKEZ ❤️ !' : '');
+  const dTxt = pc < 30 && G.phase !== 'aube' ? '⚠️ LA BARRICADE LÂCHE !' : (G.munitions <= 0 && nz > 0 ? '🔫 PLUS DE BALLES !' : '');
   ecrit('lDanger', dTxt); { const v = dTxt ? 'block' : 'none'; if (_hc.dan !== v){ _hc.dan = v; $('danger').style.display = v; $('regles').style.visibility = dTxt ? 'hidden' : 'visible'; } }
   { const v = boss ? 'none' : 'block'; if (_hc.mun !== v){ _hc.mun = v; $('boss').style.display = boss ? 'block' : 'none'; $('regles').style.visibility = boss ? 'hidden' : 'visible'; } }
 }
@@ -666,7 +666,7 @@ let XV = 0;   // demi-largeur visible au niveau de la barricade (calculée au pr
 const largeurVue = () => XV || (XV = Math.min(W - .6, Math.abs(pointSol(75, 1230)?.x || 6)));
 
 // ---------- règles : actions des spectateurs ----------
-function onAbonne(nom, ava, id){ pulseRegle('rCad');
+function onAbonne(nom, ava, id){ return; pulseRegle('rCad');
   pulseRegle('rAbo'); G.abos++;
   let s = G.survivants.find(x => x.id === id);
   if (!s){ s = { nom, id, ava, kills:0, etat:'reserve' }; G.survivants.push(s); } s.abonne = true; if (ava) s.ava = ava;
@@ -674,7 +674,7 @@ function onAbonne(nom, ava, id){ pulseRegle('rCad');
   sonCadeau(); particules(30, s.x, 1.5, s.z, [0xff2d6f,0xff7a3d,0xffffff], 4, 4);
   popup('abo', nom, '❤️ merci ! ⭐ défenseur du rempart', 2600, ava); dire('abo', false, 3000); majHud(); sauve();
 }
-function onLikes(nom, n){ pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = G.munitions + n*4; points(nom, n*PTS.like); bossDegat(n);
+function onLikes(nom, n){ return; pulseRegle('rLike'); if (surprise?.type === 'brouillard'){ surprise.brume = Math.max(.12, surprise.brume - n*.004); if (surprise.brume <= .12){ surprise = null; popup('info', '💡 PROJECTEURS ALLUMÉS !', 'bien joué la team ❤️', 2000, '', 'surprise'); } } const avant = G.munitions; G.munitions = G.munitions + n*4; points(nom, n*PTS.like); bossDegat(n);
   if (avant <= 0 && G.munitions > 0) sonClic(); majHud(); }
 const dernierChat = new Map(), dernierPartage = new Map();
 function rejoint(nom, ava, id){ let s = G.survivants.find(x => x.id === id);
@@ -690,11 +690,11 @@ function onChat(nom, id, txt = '', ava = ''){ const t = txt.toLowerCase();
   if (surprise?.type === 'eclairs'){ const cibles = zombies.filter(z => !z.sortie && !z.dore); if (cibles.length){ const z = au(cibles); setTimeout(() => { if (zombies.includes(z)){ eclairSur(z); points(nom, PTS.kill); } }, 700); } }
   setTimeout(() => { G.pv = Math.min(M().pv, G.pv + M().rep * (soin ? 2 : 1)); majPlanches(); sonMarteau(); majHud(); }, 1100);
   if (Math.random() < .08) dire('planche', false, 30000); }
-function onPartage(nom, id){ const now = performance.now(); if (now - (dernierPartage.get(id)||0) < 8000) return; dernierPartage.set(id, now);
+function onPartage(nom, id){ return; const now = performance.now(); if (now - (dernierPartage.get(id)||0) < 8000) return; dernierPartage.set(id, now);
   points(nom, PTS.partage); bossDegat(30);
   if (mines.length < 16){ mines.push({ x:rnd(-W+1, W-1), z:BZ - rnd(1.8, 5), nom }); majMines(); }
   popup('info', nom, '🔁 partage → 💣 mine posée devant la barricade', 2000); dire('mine', false, 8000); majHud(); }
-function onCadeau(nom, cadeau, dia, ava){
+function onCadeau(nom, cadeau, dia, ava){ return;
   points(nom, dia*PTS.diamant); gagnePts(Math.min(25, Math.max(1, Math.round(dia/5)))); bossDegat(dia*10);
   if (dia >= 100){ grandEcran(nom, ava, `🎁 ${cadeau}`, '✈️ FRAPPE AÉRIENNE !'); setTimeout(() => frappeAerienne(nom), 1400); dire(dia >= 500 ? 'megacadeau' : 'frappe', true, 3000); if (dia >= 500) setTimeout(() => dire('frappe'), 200); flashBlanc(.6); }
   else if (dia >= 10){ const d = Math.min(30, 10 + dia/5); tourelle = { nom, fin: performance.now() + d*1000, cd:0 };
@@ -746,7 +746,7 @@ function finBoss(ok){ if (!boss) return; const b = boss; boss = null; bossPreven
 const SURPRISE_MIN = +(P.get('surprise') ?? 3.5);
 let prochaineSurprise = performance.now() + (DEMO ? 60000 : SURPRISE_MIN*60000), surprise = null, derniereSurprise = '';
 const SURPRISES = {
-  brouillard: { titre:'🌫️ BROUILLARD !', txt:'on ne voit plus rien… ❤️ LIKEZ pour allumer les projecteurs', duree:45 },
+  brouillard: { titre:'🌫️ BROUILLARD !', txt:'on ne voit plus rien…', duree:45 },
   dore:       { titre:'💰 ZOMBIE DORÉ !', txt:'celui qui le tue gagne +500 points 🏆', duree:40 },
   eclairs:    { titre:'⚡ ORAGE !', txt:'pendant 30 s chaque 💬 COMMENTAIRE foudroie un zombie', duree:30 },
   horde:      { titre:'😱 HORDE GÉANTE !', txt:'25 zombies d\'un coup !', duree:25 },
@@ -980,7 +980,7 @@ function boucle(now){
     if (!surprise && !boss && SURPRISE_MIN > 0 && now > prochaineSurprise){ lanceSurprise(); prochaineSurprise = now + rnd(.85, 1.15)*SURPRISE_MIN*60000; }
     if (G.aSpawn <= 0 && zombies.length === 0 && !boss) aube();
     if (!boss && BOSS_MIN > 0 && now > prochainBoss) lanceBoss();
-    if (!boss && BOSS_MIN > 0 && !bossPrevenu && now > prochainBoss - 20000){ bossPrevenu = true; dire('bossproche', true); popup('alerte', '🌕 LA LUNE ROUGIT…', 'le BOSS arrive dans 20 s : préparez les likes ❤️', 3000, '', 'boss', true); }
+    if (!boss && BOSS_MIN > 0 && !bossPrevenu && now > prochainBoss - 20000){ bossPrevenu = true; dire('bossproche', true); popup('alerte', '🌕 LA LUNE ROUGIT…', 'le BOSS arrive dans 20 s…', 3000, '', 'boss', true); }
   } else if (G.phase === 'aube' && now > G.aubeFin) demarreNuit(G.nuit + 1);
   if (boss && now > boss.fin) finBoss(false);
   if (surprise && now > surprise.fin) finSurprise();
@@ -1036,7 +1036,7 @@ function boucle(now){
   // la barricade se répare toute seule (plus vite quand elle est très abîmée)
   if (G.pv < M().pv){ G.pvAcc = (G.pvAcc || 0) + dt * M().pv * (G.pv < M().pv*.3 ? .035 : .02); if (G.pvAcc >= 1){ const k = G.pvAcc | 0; G.pvAcc -= k; G.pv = Math.min(M().pv, G.pv + k); majPlanches(); hudSale = true; } }
   // ravitaillement automatique : quelques balles arrivent toutes seules quand la réserve est basse
-  G.munAcc = (G.munAcc || 0) + dt * (G.munitions < 30 ? 6 : 3); if (G.munAcc >= 1){ const k = G.munAcc | 0; G.munAcc -= k; if (G.munitions < 120){ G.munitions += k; hudSale = true; } }
+  G.munAcc = (G.munAcc || 0) + dt * (G.munitions < 30 ? 12 : 6); if (G.munAcc >= 1){ const k = G.munAcc | 0; G.munAcc -= k; if (G.munitions < 120){ G.munitions += k; hudSale = true; } }
   if (G.munitions <= 0 && cibles.length) dire('munitions', false, 25000);
   // Abdel tire au pistolet (sans munitions, lentement)
   anim.tir -= dt;
