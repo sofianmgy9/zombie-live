@@ -35,10 +35,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a0f1f;font-family:
 #regle{margin-top:12px;text-align:center;font-size:30px;font-weight:900;color:#fff}
 
 /* ---------- règles ---------- */
-#cam{position:absolute;left:30px;top:470px;width:350px;height:330px;border-radius:28px;border:6px solid #ffd84a;box-shadow:0 0 0 4px rgba(32,18,48,.8),0 10px 30px rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;background:rgba(32,18,48,.55)}
-#cam span{font-size:30px;font-weight:900;opacity:.7}
-body.cam #cam{display:flex}
-body.cam.live #cam span{display:none}
+
 #regles div{flex:1;padding:12px 8px;border-radius:22px;font-size:25px;font-weight:900;text-align:center;border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #regles .c1{background:#7a3cc8}#regles .c2{background:#e0244a}#regles .c3{background:#d08a00}
 
@@ -124,7 +121,6 @@ body.propre #etat{display:none}
   <div id="passants"></div>
 
   <div id="file"><div class="tete"><b>🎨 FILE DES PORTRAITS</b><span><span id="nFile">0 en attente</span> · 🖼️ <span id="nJour">0</span> faits</span></div><div id="places"></div><div id="regle">💬 chaque commentaire = une place dans la file</div></div>
-  <div id="cam"><span>🎥 caméra</span></div>
 
   <div id="toile"><canvas id="cv" width="620" height="620"></canvas></div>
   <div id="cartel"><div class="nom" id="nom">L'Atelier d'Abdel</div><div id="jauge" style="display:none"><i></i><span id="jTxt"></span></div></div>
@@ -166,14 +162,14 @@ body.propre #etat{display:none}
   <div id="bulle">🎨 l'atelier est ouvert !</div>
   <div id="grand"><div id="grandTxt"></div></div>
   <div id="pop"></div>
-  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v5</div>
+  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v6</div>
 </div>
 
 <script>
 const P = new URLSearchParams(location.search);
 const DEMO = P.has('demo');
 if (P.has('propre')) document.body.classList.add('propre');
-if (P.has('cam')) document.body.classList.add('cam'); if (!P.has('reglage')) document.body.classList.add('live');
+
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -261,7 +257,7 @@ function bulleRepos(){ $('bulle').textContent = cours ? (cours.p.libre ? cours.p
 function grand(txt, ms = 2600){ $('grandTxt').textContent = txt; $('grand').classList.add('on'); clearTimeout(grand.t); grand.t = setTimeout(() => $('grand').classList.remove('on'), ms); }
 const initiale = nom => (String(nom).trim()[0] || '?').toUpperCase();
 function majFile(){
-  const box = $('places'), max = 6, n = S.file.length; box.innerHTML = '';
+  const box = $('places'), max = 12, n = S.file.length; box.innerHTML = '';
   for (let i = 0; i < max; i++){
     const d = document.createElement('div');
     if (i === max - 1 && n > max){ d.className = 'pl plus'; d.textContent = '+' + (n - max + 1); }
