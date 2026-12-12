@@ -891,9 +891,9 @@ if (CLE_PANNEAU){ ecoutePanneau(); ecouteMqtt(); setTimeout(pollPanneau, 15000);
   setTimeout(() => { if (!panneauAnnonce){ panneauAnnonce = 2; popup('alerte', '📱 TÉLÉCOMMANDE NON CONNECTÉE', 'pas d\'accès à ntfy.sh · tape les commandes dans le chat (!boss)', 6000, '', 'tel', true); } }, 15000); }
 try { const bc = new BroadcastChannel('zombie-live'); bc.onmessage = e => commande(e.data); } catch(e){}
 let nbRecus = 0;
-function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
+function connecte(){ connecte.n = (connecte.n || 0) + 1; const url = P.get('ws') || (connecte.n % 2 ? 'ws://localhost:21213/' : 'ws://127.0.0.1:21213/'); let ws; try { ws = new WebSocket(url); } catch(e){ return setTimeout(connecte, 3000); }
   ws.onopen = () => { etat.textContent = 'TikFinity : connecté ✓'; etat.style.borderColor = '#3dff8a'; };
-  ws.onclose = () => { etat.textContent = 'TikFinity : déconnecté ✗'; etat.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
+  ws.onclose = () => { etat.textContent = connecte.n > 4 ? 'TikFinity : déconnecté ✗ · 🔒 autorise « réseau local » dans Chrome' : 'TikFinity : déconnecté ✗'; etat.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
   ws.onmessage = e => { let ev='?'; try { const m = JSON.parse(e.data); ev = m.event || m.type || Object.keys(m).join(','); traite(ev, m.data || m); } catch(_){ ev = 'illisible'; } nbRecus++; etat.textContent = `TikFinity : connecté ✓ · reçus ${nbRecus} · dernier : ${ev}`; }; }
 if (!DEMO) connecte();
 

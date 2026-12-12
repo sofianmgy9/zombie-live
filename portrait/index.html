@@ -162,7 +162,7 @@ body.propre #etat{display:none}
   <div id="bulle">🎨 l'atelier est ouvert !</div>
   <div id="grand"><div id="grandTxt"></div></div>
   <div id="pop"></div>
-  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v6</div>
+  <div id="etat">TikFinity : connexion…</div><div id="version" style="position:absolute;right:14px;bottom:14px;font-size:18px;opacity:.6">v7</div>
 </div>
 
 <script>
@@ -458,10 +458,10 @@ function finCombo(c){ const a = c.attente; c.attente = null; if (!a) return; con
   const delta = a.n > c.compte ? a.n - c.compte : (a.n === c.compte && now - c.t < 15000 ? 0 : a.n); c.compte = a.n; c.t = now; if (delta <= 0) return;
   const d = a.d; onCadeau(nomDe(d), idDe(d), avaDe(d), `${delta > 1 ? delta + '× ' : ''}${d?.giftName || 'cadeau'}`, (+d?.diamondCount || 1) * delta); }
 let nbRecus = 0;
-function connecte(){ const url = P.get('ws') || 'ws://localhost:21213/'; let ws; try { ws = new WebSocket(url); } catch (e) { return setTimeout(connecte, 3000); }
+function connecte(){ connecte.n = (connecte.n || 0) + 1; const url = P.get('ws') || (connecte.n % 2 ? 'ws://localhost:21213/' : 'ws://127.0.0.1:21213/'); let ws; try { ws = new WebSocket(url); } catch (e) { return setTimeout(connecte, 3000); }
   const e = $('etat');
   ws.onopen = () => { e.textContent = 'TikFinity : connecté ✓'; e.style.borderColor = '#3dff8a'; };
-  ws.onclose = () => { e.textContent = 'TikFinity : déconnecté ✗'; e.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
+  ws.onclose = () => { e.textContent = connecte.n > 4 ? 'TikFinity : déconnecté ✗ · 🔒 autorise « réseau local » dans Chrome' : 'TikFinity : déconnecté ✗'; e.style.borderColor = '#ff3b5c'; setTimeout(connecte, 3000); };
   ws.onmessage = m => { let ev = '?'; try { const j = JSON.parse(m.data); ev = j.event || j.type || '?'; traite(ev, j.data || j); } catch (_) {} nbRecus++; e.textContent = `TikFinity : connecté ✓ · reçus ${nbRecus} · dernier : ${ev}`; }; }
 if (!DEMO) connecte();
 
